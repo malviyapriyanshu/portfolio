@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as PE, type ReactNode } from 'react'
 import { useReducedMotion } from '../../hooks'
-import { room, useOS, type Win } from './os'
+import { room, useOS, type Side, type Win } from './os'
+import Glass from './glass'
 
 const dockSpot = (app: string) => document.querySelector(`[data-dock="${app}"]`)?.getBoundingClientRect()
 
@@ -12,6 +13,17 @@ export default function Window({ win, title, minW, minH, chrome, children }: { w
   const reduced = useReducedMotion()
   const [snap, setSnap] = useState<'left' | 'right' | 'full' | null>(null)
   const [busy, setBusy] = useState(false)
+  const [tiles, setTiles] = useState(false)
+  const hover = useRef(0)
+  const soon = (show: boolean) => {
+    clearTimeout(hover.current)
+    hover.current = window.setTimeout(() => setTiles(show), show ? 450 : 220)
+  }
+  const shut = () => {
+    clearTimeout(hover.current)
+    setTiles(false)
+  }
+  useEffect(() => () => clearTimeout(hover.current), [])
   const front = os.front === win.app
   const big = !!win.back
 
@@ -108,6 +120,17 @@ export default function Window({ win, title, minW, minH, chrome, children }: { w
   return (
     <>
       {snap && <div className="snap" style={{ left: snap === 'right' ? r.x + r.w / 2 : r.x, top: r.y, width: snap === 'full' ? r.w : r.w / 2, height: r.h, zIndex: win.z }} />}
+      {tiles && (
+        <div className="tiler" style={{ left: win.x + 12, top: win.y + 44, zIndex: 7900 }} onPointerEnter={() => soon(true)} onPointerLeave={() => soon(false)}>
+          <Glass radius={14} bend={20}>
+            <p>Move &amp; Resize</p>
+            <div>
+              {(['left', 'right', 'top', 'bottom'] as Side[]).map((side) => <button key={side} aria-label={`Tile ${side}`} title={`Tile ${side}`} onClick={() => { shut(); os.tile(win.app, side) }}><i className={side} /></button>)}
+              <button aria-label="Fill" title="Fill" onClick={() => { shut(); if (!win.back) os.zoom(win.app) }}><i className="fill" /></button>
+            </div>
+          </Glass>
+        </div>
+      )}
       <div
         ref={el}
         role="dialog"
@@ -127,7 +150,7 @@ export default function Window({ win, title, minW, minH, chrome, children }: { w
         <div className="lights" data-nodrag>
           <button className="red" aria-label={`Close ${title}`} onClick={close}><svg viewBox="0 0 12 12"><path d="m3.6 3.6 4.8 4.8m0-4.8-4.8 4.8" /></svg></button>
           <button className="yellow" aria-label={`Minimize ${title}`} onClick={minimize}><svg viewBox="0 0 12 12"><path d="M2.8 6h6.4" /></svg></button>
-          <button className="green" aria-label={`${big ? 'Restore' : 'Zoom'} ${title}`} onClick={() => os.zoom(win.app)}><svg viewBox="0 0 12 12"><path d="M3.4 6.2V3.4h2.8M8.6 5.8v2.8H5.8" /></svg></button>
+          <button className="green" aria-label={`${big ? 'Restore' : 'Zoom'} ${title}`} onClick={() => { shut(); os.zoom(win.app) }} onPointerEnter={(e) => e.pointerType === 'mouse' && !os.small && soon(true)} onPointerLeave={() => soon(false)}><svg viewBox="0 0 12 12"><path d="M3.4 6.2V3.4h2.8M8.6 5.8v2.8H5.8" /></svg></button>
         </div>
         {children}
         {!os.small && EDGES.map((edge) => <i key={edge} className={`edge ${edge}`} onPointerDown={(e) => resize(e, edge)} />)}

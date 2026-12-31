@@ -25,6 +25,7 @@ const rand = (n: number) => {
   return s - Math.floor(s)
 }
 const TAU = Math.PI * 2
+const ACCENT = '#ffc48c'
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a)
 const GOLD = Math.PI * (3 - Math.sqrt(5))
 
@@ -86,7 +87,7 @@ const sphere: Form = {
   extra: (g, to, _t, alpha) => {
     const ring = (f: (a: number) => [number, number, number]) => {
       for (const front of [false, true]) {
-        g.globalAlpha = alpha * (front ? 0.5 : 0.16)
+        g.globalAlpha = alpha * (front ? 0.4 : 0.12)
         g.beginPath()
         let pen = false
         for (let k = 0; k <= 72; k++) {
@@ -103,14 +104,10 @@ const sphere: Form = {
         g.stroke()
       }
     }
-    for (const lat of [-60, -30, 0, 30, 60]) {
+    for (const lat of [0]) {
       const y = Math.sin((lat * Math.PI) / 180)
       const r = Math.sqrt(1 - y * y)
       ring((a) => [Math.cos(a) * r, y, Math.sin(a) * r])
-    }
-    for (let m = 0; m < 6; m++) {
-      const turn = (m / 6) * Math.PI - globe.yaw
-      ring((a) => [Math.cos(a) * Math.cos(turn), Math.sin(a), Math.cos(a) * Math.sin(turn)])
     }
   },
 }
@@ -145,14 +142,14 @@ function orrery(active: () => number, wide: () => boolean): Form & { step: (dt: 
       const a = rand(i) * TAU + (t * 0.05) / (0.4 + k * 0.22)
       const [x, y] = see(onOrbit(k, a))
       const wobble = (rand(i + 210) - 0.5) * 0.03 * view.zoom
-      return [x, y + wobble, 0.5 * edge(x, y)]
+      return [x, y + wobble, 0.14 * edge(x, y)]
     },
     extra: (g, to, t, alpha) => {
       const unit = to(1, 0)[0] - to(0, 0)[0]
       const now = active()
       g.lineWidth = 1
       work.forEach((_, k) => {
-        g.strokeStyle = k === now ? '#ffb085' : '#9fb4d8'
+        g.strokeStyle = k === now ? ACCENT : '#aab8d0'
         for (let s = 0; s < 72; s++) {
           const p = see(onOrbit(k, (s / 72) * TAU))
           const q = see(onOrbit(k, ((s + 1) / 72) * TAU))
@@ -268,11 +265,11 @@ const chart: Form = {
   w: 3.5,
   h: 2.4,
   side: 1,
-  at: (i) => (i < names.length ? [...spots[names[i]], 1.4] : [(rand(i) - 0.5) * 7, (rand(i + 60) - 0.5) * 3.6, 0.32]) as [number, number, number],
+  at: (i) => (i < names.length ? [...spots[names[i]], 1.4] : [(rand(i) - 0.5) * 7, (rand(i + 60) - 0.5) * 3.6, 0.17]) as [number, number, number],
   extra: (g, to, _t, alpha) => {
     const focus = hint.group ?? (hint.skill ? groupOf(hint.skill) : null)
     const dim = (group: Group) => (focus && focus !== group ? 0.22 : 1)
-    g.strokeStyle = '#ffb085'
+    g.strokeStyle = ACCENT
     for (const j of joins) {
       const path = j.split(',')
       const on = focus === groupOf(path[0])
@@ -292,15 +289,15 @@ const chart: Form = {
       g.textAlign = flip ? 'right' : 'left'
       const tx = x + (flip ? -15 : 15)
       g.globalAlpha = alpha * dim(groupOf(n))
-      g.fillStyle = on ? '#ffb085' : '#f4ecd8'
-      g.font = `700 ${on ? 19 : 16}px "Alegreya Sans", sans-serif`
+      g.fillStyle = on ? ACCENT : '#eef1f6'
+      g.font = `500 ${on ? 17 : 14}px "Instrument Sans Variable", sans-serif`
       g.fillText(n, tx, y)
       if (!on) continue
       const where = Object.keys(usedIn).filter((k) => usedIn[k].includes(n))
-      g.fillStyle = '#f4ecd8'
-      g.font = '400 15px "Alegreya Sans", sans-serif'
+      g.fillStyle = '#eef1f6'
+      g.font = '400 14px "Instrument Sans Variable", sans-serif'
       if (where.length) g.fillText(`Used in ${where.join(', ')}`, tx, y + 18)
-      g.strokeStyle = '#ffb085'
+      g.strokeStyle = ACCENT
       g.lineWidth = 1.5
       g.beginPath()
       g.arc(x, y, 12, 0, TAU)
@@ -313,31 +310,17 @@ const chart: Form = {
 export type Live = { job: number; sending: boolean; group: Group | null }
 
 /** A soft point of light, painted once per colour. */
-function sprite(rgb: string, spikes = false) {
+function sprite(rgb: string) {
   const c = document.createElement('canvas')
   c.width = c.height = 96
   const g = c.getContext('2d')!
   const glow = g.createRadialGradient(48, 48, 0, 48, 48, 48)
   glow.addColorStop(0, '#fff')
-  glow.addColorStop(0.1, `rgba(${rgb},0.95)`)
-  glow.addColorStop(0.26, `rgba(${rgb},0.26)`)
+  glow.addColorStop(0.2, `rgba(${rgb},0.95)`)
+  glow.addColorStop(0.36, `rgba(${rgb},0.16)`)
   glow.addColorStop(1, `rgba(${rgb},0)`)
   g.fillStyle = glow
   g.fillRect(0, 0, 96, 96)
-  if (spikes)
-    // The cross a telescope's mirror mount adds to bright stars.
-    for (const turn of [0, Math.PI / 2]) {
-      g.save()
-      g.translate(48, 48)
-      g.rotate(turn)
-      const ray = g.createLinearGradient(-48, 0, 48, 0)
-      ray.addColorStop(0, `rgba(${rgb},0)`)
-      ray.addColorStop(0.5, 'rgba(255,255,255,0.95)')
-      ray.addColorStop(1, `rgba(${rgb},0)`)
-      g.fillStyle = ray
-      g.fillRect(-48, -0.9, 96, 1.8)
-      g.restore()
-    }
   return c
 }
 
@@ -350,9 +333,9 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], live: Live
   let H = 0
   const system = orrery(() => live.job, () => W > 860)
   const forms: Form[] = [lettering(['PRIYANSHU', 'MALVIYA'], 0), sphere, system, link, book, chart, lettering(['SAY', 'HI'], 1)]
-  const bright = sprite('255,176,133', true)
+  const bright = sprite('255,206,160')
   // Real stars run from blue-white to amber.
-  const tints = ['168,198,255', '206,222,255', '255,250,240', '255,232,196', '255,208,160'].map((c) => sprite(c))
+  const tints = ['196,214,255', '222,232,255', '255,255,255', '255,250,240', '235,240,255'].map((c) => sprite(c))
 
   // Faint field stars on three depths, painted once and slid past each other.
   const layers = [0.25, 0.55, 1].map((depth) => ({ depth, tile: document.createElement('canvas') }))
@@ -360,7 +343,7 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], live: Live
   layers.forEach(({ depth, tile }, l) => {
     tile.width = tile.height = TILE
     const q = tile.getContext('2d')!
-    for (let i = 0; i < 230 - l * 70; i++) {
+    for (let i = 0; i < 120 - l * 36; i++) {
       const r = (0.35 + rand(i + l * 500) ** 6 * 1.5) * (0.7 + depth * 0.5)
       q.globalAlpha = 0.25 + rand(i + 90 + l) * 0.5
       q.fillStyle = ['#c4d6ff', '#fff', '#ffe6c8'][i % 3]
@@ -533,10 +516,10 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], live: Live
     for (const [form, to, near] of [[A, toA, 1 - u * 3.2], [B, toB, 1 - (1 - u) * 3.2]] as const) {
       const alpha = clamp(near) * clamp(intro * 4 - 3)
       if (!alpha) continue
-      g.strokeStyle = '#ffb085'
+      g.strokeStyle = '#cfdaf0'
       g.lineWidth = 1
       if (form.paths) {
-        g.globalAlpha = alpha * 0.42
+        g.globalAlpha = alpha * 0.34
         g.beginPath()
         for (const path of form.paths) path.forEach((p, i) => (i ? g.lineTo(...to(...p)) : g.moveTo(...to(...p))))
         g.stroke()
@@ -571,7 +554,7 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], live: Live
         const at = Math.atan2(y - py, x - px) - turn
         const trail = Math.min(0.6, turn * 0.55)
         g.globalAlpha = alpha * 0.6 * clamp(intro * 5)
-        g.strokeStyle = i < HARD ? '#ffb085' : ['#a8c6ff', '#e6eeff', '#ffe8c4'][i % 3]
+        g.strokeStyle = i < HARD ? ACCENT : ['#a8c6ff', '#e6eeff', '#ffe8c4'][i % 3]
         g.lineWidth = i < MEDIUM ? 1.3 : 0.8
         g.beginPath()
         g.arc(px, py, rad, at - trail, at)
@@ -587,14 +570,14 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], live: Live
         x += (dx / d) * push
         y += (dy / d) * push
       }
-      const r = (i < HARD ? 13 + 3 * Math.min(glow, 1.4) : i < MEDIUM ? 6.6 : 4.4) * base
+      const r = (i < HARD ? 8.4 + 1.6 * Math.min(glow, 1.4) : i < MEDIUM ? 5 : 3.8) * base
       g.globalAlpha = alpha
       g.drawImage(i < HARD ? bright : tints[i % 5], x - r, y - r, r * 2, r * 2)
     }
 
     // Shooting stars, now and then, or wherever you click.
     if (!reduced && (nextMeteor -= dt) < 0) {
-      nextMeteor = 6 + Math.random() * 9
+      nextMeteor = 14 + Math.random() * 16
       meteors.push({ x: Math.random() * W * 0.8, y: Math.random() * H * 0.3, a: 0.3 + Math.random() * 0.5, life: 1 })
     }
     for (const m of meteors) {

@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import type { AppId } from './os'
+import { useOS, type AppId } from './os'
 
 const line = { fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' } as const
 
@@ -19,23 +19,52 @@ const art: Record<AppId, [string, string, ReactNode]> = {
   trash: ['#e8ecf2', '#aeb7c4', <><path d="M19 23h26l-2.5 25a4 4 0 0 1-4 3.5h-13a4 4 0 0 1-4-3.5z" fill="#fff" /><path d="M15 20h34M27 20v-4h10v4M28 30l1 14M36 30l-1 14" stroke="#66707f" strokeWidth="3" {...line} /></>],
 }
 
-export default function Icon({ id }: { id: AppId }) {
+/** Documents and folders aren't tiles, so they are drawn whole. */
+const things = {
+  folder: (u: string) => (
+    <>
+      <defs>
+        <linearGradient id={`${u}a`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#2f9bea" /><stop offset="1" stopColor="#1b7fd6" /></linearGradient>
+        <linearGradient id={`${u}b`} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#7dcbfb" /><stop offset="1" stopColor="#3ba3f0" /></linearGradient>
+      </defs>
+      <path d="M4 16a5 5 0 0 1 5-5h13c2 0 3 .6 4.3 2l2 2H55a5 5 0 0 1 5 5v27a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill={`url(#${u}a)`} />
+      <path d="M4 25a5 5 0 0 1 5-5h46a5 5 0 0 1 5 5v22a6 6 0 0 1-6 6H10a6 6 0 0 1-6-6z" fill={`url(#${u}b)`} />
+      <path d="M5 25a4.5 4.5 0 0 1 4.5-4.300h45A4.5 4.5 0 0 1 59 25" fill="none" stroke="#fff" strokeOpacity=".75" />
+    </>
+  ),
+  pdf: () => (
+    <>
+      <path d="M15 4h24l12 12v40a4 4 0 0 1-4 4H15a4 4 0 0 1-4-4V8a4 4 0 0 1 4-4z" fill="#fff" stroke="#c3c9d3" />
+      <path d="M39 4v8a4 4 0 0 0 4 4h8z" fill="#dfe4ec" />
+      <path d="M22 17h11M18 23h26M18 28h26M18 33h20M18 38h26M18 43h15" stroke="#b3bac6" strokeWidth="2" {...line} />
+      <text x="31" y="55" textAnchor="middle" fontSize="8.5" fontWeight="700" fill="#e5484d" fontFamily="inherit">PDF</text>
+    </>
+  ),
+}
+export type IconId = AppId | 'apps' | keyof typeof things
+
+const launcher: [string, string, ReactNode] = ['#f4f6fa', '#d3dae6', <g key="g">{['#ff6257', '#ffb52e', '#33c759', '#2f9bff', '#8b5cf6', '#ff5c93', '#22c3c9', '#ff8a34', '#5b6270'].map((c, i) => <rect key={c} x={14 + (i % 3) * 13} y={14 + Math.floor(i / 3) * 13} width="10" height="10" rx="3" fill={c} />)}</g>]
+
+export default function Icon({ id }: { id: IconId }) {
   const uid = useId()
-  const [top, bottom, glyph] = art[id]
-  const tile = 'M32 2C52 2 62 12 62 32S52 62 32 62 2 52 2 32 12 2 32 2z'
+  const { settings } = useOS()
+  if (id === 'folder' || id === 'pdf') return <svg className="icon" viewBox="0 0 64 64" aria-hidden="true">{things[id](uid)}</svg>
+  const [top, bottom, glyph] = id === 'apps' ? launcher : art[id]
+  // Rounded rectangle with continuous corners.
+  const tile = 'M20 2H44C56.5 2 62 7.5 62 20V44C62 56.5 56.5 62 44 62H20C7.5 62 2 56.5 2 44V20C2 7.5 7.5 2 20 2Z'
   return (
-    <svg className="icon" viewBox="0 0 64 64" aria-hidden="true">
+    <svg className={`icon tile-${settings.icons}`} viewBox="0 0 64 64" aria-hidden="true">
       <defs>
         <linearGradient id={`${uid}a`} x1="0" y1="0" x2="0" y2="1"><stop stopColor={top} /><stop offset="1" stopColor={bottom} /></linearGradient>
-        <linearGradient id={`${uid}b`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff" stopOpacity=".95" /><stop offset=".35" stopColor="#fff" stopOpacity=".12" /><stop offset=".7" stopColor="#fff" stopOpacity=".05" /><stop offset="1" stopColor="#fff" stopOpacity=".6" /></linearGradient>
+        <linearGradient id={`${uid}b`} x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff" stopOpacity=".9" /><stop offset=".3" stopColor="#fff" stopOpacity=".15" /><stop offset=".7" stopColor="#fff" stopOpacity=".05" /><stop offset="1" stopColor="#fff" stopOpacity=".5" /></linearGradient>
         <clipPath id={`${uid}c`}><path d={tile} /></clipPath>
       </defs>
       <g clipPath={`url(#${uid}c)`}>
-        <rect width="64" height="64" fill={`url(#${uid}a)`} />
-        {glyph}
-        <path d="M0 0h64v22C44 30 20 30 0 22z" fill="#fff" opacity=".13" />
+        <rect className="base" width="64" height="64" fill={`url(#${uid}a)`} />
+        <rect className="shade" width="64" height="64" />
+        <g className="glyph">{glyph}</g>
       </g>
-      <path d={tile} fill="none" stroke={`url(#${uid}b)`} strokeWidth="1.5" />
+      <path d={tile} fill="none" stroke={`url(#${uid}b)`} strokeWidth="1.2" />
     </svg>
   )
 }

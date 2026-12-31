@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useReducedMotion } from '../../hooks'
 import { links } from '../../data'
+import { Sym } from './sym'
 
 export const Mark = () => (
   <svg className="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M20 54V12h16a13 13 0 0 1 0 26H20" fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -45,18 +46,20 @@ export function Boot({ onDone }: { onDone: () => void }) {
 }
 
 export function Lock({ time, onEnter }: { time: Date; onEnter: () => void }) {
-  const [leaving, setLeaving] = useState(false)
+  const [step, setStep] = useState<'idle' | 'typing' | 'leaving'>('idle')
   const go = () => {
-    setLeaving(true)
-    setTimeout(onEnter, 420)
+    if (step !== 'idle') return
+    setStep('typing')
+    setTimeout(() => setStep('leaving'), 520)
+    setTimeout(onEnter, 900)
   }
   useEffect(() => {
-    const key = (e: KeyboardEvent) => !leaving && ['Enter', ' '].includes(e.key) && !(e.target instanceof HTMLElement && e.target.closest('button, a')) && go()
+    const key = (e: KeyboardEvent) => ['Enter', ' '].includes(e.key) && !(e.target instanceof HTMLElement && e.target.closest('button, a')) && go()
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
   })
   return (
-    <div className={`lock${leaving ? ' leaving' : ''}`}>
+    <div className={`lock ${step}`}>
       <div className="lock-time">
         <p>{time.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         <p className="big">{time.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</p>
@@ -64,7 +67,10 @@ export function Lock({ time, onEnter }: { time: Date; onEnter: () => void }) {
       <div className="lock-user">
         <span className="avatar"><Mark /></span>
         <strong>Priyanshu Malviya</strong>
-        <button className="login" onClick={go} autoFocus>Log in as a guest</button>
+        <button className="login" onClick={go} autoFocus aria-label="Log in as a guest">
+          {step === 'idle' ? <span>Click to Log In</span> : <span className="dots">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ animationDelay: `${i * 50}ms` }} />)}</span>}
+          <Sym n="right" />
+        </button>
         <a href={links.resume} target="_blank" rel="noreferrer">Just the resume, please</a>
       </div>
     </div>

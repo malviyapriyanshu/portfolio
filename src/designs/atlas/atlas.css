@@ -1,70 +1,89 @@
-.atlas { font-variant-numeric: lining-nums; font-size: 1.22rem; line-height: 1.45; --btn: #f4ecd8; --btn-ink: #0b1428; }
-.sky { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#04070f, #0b1730); }
+.atlas { --muted: #a3aec0; --accent: #ffc48c; --hair: rgb(255 255 255 / 0.14); --btn: #eef1f6; --btn-ink: #05080f; line-height: 1.55; letter-spacing: -0.003em; }
+.sky { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#04070d, #0a1222); }
 .sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .atlas.grabbing { cursor: grabbing; user-select: none; }
-[data-design='1'] .bar { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
-.atlas h2 { font: 400 clamp(2.7rem, 5vw, 4.8rem)/1.02 'Marcellus', serif; letter-spacing: -0.02em; text-wrap: balance; }
-.opening { min-height: calc(100svh - 56px); padding: 0 var(--pad) clamp(28px, 6vh, 64px); display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 40px; }
-.opening p { max-width: 46ch; font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.35; }
 
-.plate { margin-top: 90vh; padding: 0 var(--pad); display: flex; scroll-margin-top: 12vh; }
+/* The bar floats over the sky and fades out below itself. */
+[data-design='1'] .bar { min-height: 64px; font-weight: 500; font-size: 0.94rem; background: linear-gradient(rgb(5 8 15 / 0.96) 66%, transparent); }
+[data-design='1'] .picker button { min-height: 36px; border-radius: 18px; color: #a3aec0; }
+[data-design='1'] .picker button:hover, [data-design='1'] .bar nav a:hover { color: #fff; text-decoration: none; }
+[data-design='1'] .picker button[aria-pressed='true'] { color: #fff; }
+[data-design='1'] .bar nav a { color: #a3aec0; transition: color 0.2s; }
+.atlas .btn { min-height: 44px; padding: 0 22px; border: 0; border-radius: 22px; font-weight: 600; font-size: 0.97rem; transition: background-color 0.2s; }
+.atlas .btn:hover { background: #fff; }
+.atlas .btn.ghost { background: rgb(255 255 255 / 0.1); color: #eef1f6; }
+.atlas .btn.ghost:hover { background: rgb(255 255 255 / 0.18); }
+
+.atlas h2 { font-size: clamp(2.5rem, 4.6vw, 4.4rem); font-weight: 500; line-height: 1.04; letter-spacing: -0.032em; text-wrap: balance; }
+.opening { min-height: calc(100svh - 64px); padding: 0 var(--pad) clamp(32px, 7vh, 72px); display: flex; align-items: flex-end; justify-content: space-between; gap: 24px 48px; }
+.opening p { max-width: 40ch; font-size: clamp(1.1rem, 1.45vw, 1.35rem); line-height: 1.45; text-wrap: pretty; }
+/* Let the star trails finish before the words arrive. */
+.opening > :not(.sr) { animation: arrive 1.1s 1.5s both; }
+@keyframes arrive { from { opacity: 0; } }
+
+.plate { margin-top: 95vh; padding: 0 var(--pad); display: flex; scroll-margin-top: 20vh; }
 .plate.right { justify-content: flex-end; }
-.plate.last { padding-bottom: 28vh; }
-.text { width: min(100%, 33rem); }
-.text > p { margin-top: 16px; }
-.text .lede { font-size: 1.5rem; line-height: 1.25; color: #ffb085; }
-.text > .btn { margin-top: 24px; }
-.stack { font-weight: 700; }
-
-.jobs { margin-top: 34px; }
-.jobs li { padding: 22px 0 22px 24px; border-left: 2px solid rgb(244 236 216 / 0.3); transition: border-color 0.3s; }
-.jobs li.on { border-color: #ffb085; }
-.jobs h3 { font-size: 1.15rem; font-weight: 700; }
-.jobs .figure { font: 400 2.7rem/1.1 'Marcellus', serif; letter-spacing: -0.02em; margin: 2px 0 6px; transition: color 0.3s; }
-.jobs li.on .figure { color: #ffb085; }
-
-.atlas .filedrop { margin-top: 30px; padding: 20px; border: 2px dashed #f4ecd8; background: #0b1428; }
-.atlas .filedrop.over { border-color: #ffb085; border-style: solid; }
-.atlas .chunks { grid-template-columns: repeat(24, 1fr); }
-.atlas .chunks i { border: 0; border-radius: 50%; background: rgb(244 236 216 / 0.28); transform: scale(0.5); transition: transform 0.25s, background-color 0.25s; }
-.atlas .chunks i.on { background: #ffb085; transform: scale(1); }
-
-.atlas dl { margin-top: 22px; }
-.atlas dl div { display: grid; grid-template-columns: 7.4rem 1fr; gap: 2px 18px; padding: 12px 0; border-top: 1px solid rgb(244 236 216 / 0.4); }
-.atlas dt { font-weight: 700; }
-.atlas .mail { display: block; margin-top: 22px; font: 400 clamp(1.2rem, 5.4vw, 2.1rem)/1.2 'Marcellus', serif; text-underline-offset: 0.18em; text-decoration-thickness: 1px; overflow-wrap: anywhere; }
-.atlas .mail:hover { color: #ffb085; }
-.atlas .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 22px; font-weight: 700; }
-.atlas .row a { padding: 10px 0; text-underline-offset: 0.2em; }
-.atlas .school { margin-top: 26px; padding-top: 18px; border-top: 1px solid rgb(244 236 216 / 0.4); }
-
-.atlas dl div { transition: color 0.2s; }
-.atlas dl div:hover { color: #ffb085; }
+.plate.last { padding-bottom: 30vh; }
 #problems { min-height: 40vh; }
+.text { width: min(100%, 29rem); }
+.text > p { margin-top: 18px; color: var(--muted); text-wrap: pretty; }
+.text > .lede { margin-top: 20px; font-size: 1.3rem; line-height: 1.4; color: var(--ink); }
+.text > .btn { margin-top: 28px; }
+.text > .stack { font-size: 0.94rem; color: var(--ink); }
 
-.rail { position: fixed; z-index: 5; right: 14px; top: 50%; translate: 0 -50%; display: grid; font-weight: 700; font-size: 1rem; }
-.rail a { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 34px; padding: 0 6px; text-decoration: none; }
-.rail i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #f4ecd8; transition: scale 0.25s, background-color 0.25s; }
-.rail span { opacity: 0; translate: 6px 0; transition: opacity 0.2s, translate 0.2s; padding: 2px 9px; background: #0b1428; }
-.rail a:hover span, .rail a:focus-visible span { opacity: 1; translate: 0; }
-.rail a[aria-current] i { background: #ffb085; border-color: #ffb085; scale: 1.5; }
+/* Only the job you are reading is lit. */
+.jobs { margin-top: 56px; }
+.jobs li { padding: 30px 0; opacity: 0.62; transition: opacity 0.4s; }
+.jobs li.on { opacity: 1; }
+.jobs h3 { font-size: 1rem; font-weight: 500; }
+.jobs .figure { margin: 4px 0 8px; font-size: clamp(2.6rem, 4vw, 3.6rem); font-weight: 500; line-height: 1.06; letter-spacing: -0.03em; transition: color 0.4s; }
+.jobs li.on .figure { color: var(--accent); }
+.jobs li > p:last-child { color: var(--muted); }
+
+.atlas .filedrop { margin-top: 34px; padding: 22px; border-radius: 20px; background: rgb(255 255 255 / 0.055); box-shadow: inset 0 0 0 1px var(--hair); transition: background-color 0.2s; }
+.atlas .filedrop.over { background: rgb(255 255 255 / 0.13); }
+.atlas .chunks { grid-template-columns: repeat(24, 1fr); gap: 5px; }
+.atlas .chunks i { border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.2); transform: scale(0.55); transition: transform 0.25s, background-color 0.25s; }
+.atlas .chunks i.on { background: var(--accent); transform: scale(1); }
+
+.atlas dl { margin-top: 30px; }
+.atlas dl div { display: grid; grid-template-columns: 6.6rem 1fr; gap: 2px 20px; padding: 13px 0; border-top: 1px solid var(--hair); }
+.atlas dt { font-weight: 500; transition: color 0.2s; }
+.atlas dd { color: var(--muted); transition: color 0.2s; }
+.atlas dl div:hover dt { color: var(--accent); }
+.atlas dl div:hover dd { color: var(--ink); }
+.atlas .mail { display: inline-block; margin-top: 24px; font-size: clamp(1.1rem, 5vw, 1.55rem); letter-spacing: -0.02em; text-decoration-thickness: 1px; text-decoration-color: rgb(255 255 255 / 0.4); text-underline-offset: 0.28em; overflow-wrap: anywhere; }
+.atlas .mail:hover { text-decoration-color: currentColor; }
+.atlas .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 28px; }
+.atlas .row a { padding: 10px 0; color: var(--muted); text-decoration: none; transition: color 0.2s; }
+.atlas .row a:hover { color: #fff; }
+.text > .school { margin-top: 44px; font-size: 0.94rem; }
+
+.rail { position: fixed; z-index: 5; right: 18px; top: 50%; translate: 0 -50%; display: grid; font-size: 0.88rem; font-weight: 500; }
+.rail a { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-height: 28px; padding: 0 6px; text-decoration: none; }
+.rail i { width: 16px; height: 2px; border-radius: 1px; background: rgb(255 255 255 / 0.34); transition: width 0.3s, background-color 0.3s; }
+.rail span { opacity: 0; transition: opacity 0.2s; }
+.rail a:hover span, .rail a:focus-visible span { opacity: 1; }
+.rail a:hover i, .rail a[aria-current] i { width: 28px; background: #fff; }
 
 @media (max-width: 860px) {
   .rail { display: none; }
   .opening { flex-direction: column; align-items: flex-start; justify-content: flex-end; }
-  .plate { margin-top: 100vh; padding: 0; scroll-margin-top: 58vh; }
-  .text { width: 100%; padding: 28px var(--pad) 40px; background: #0b1428; border-top: 1px solid rgb(244 236 216 / 0.4); }
-  .plate.last { padding-bottom: 0; }
-  /* Leave sky between the jobs, so each planet gets its moment. */
-  #work .text { padding: 0; background: none; border: 0; }
-  #work .text > h2, #work .text > .lede { margin: 0; padding: 0 var(--pad) 24px; background: #0b1428; }
-  #work .text > h2 { padding-top: 28px; padding-bottom: 12px; border-top: 1px solid rgb(244 236 216 / 0.4); }
-  .jobs { margin-top: 44vh; }
-  .jobs li { margin-bottom: 44vh; padding: 22px var(--pad); background: rgb(11 20 40 / 0.9); border-left: 0; border-top: 2px solid rgb(244 236 216 / 0.3); }
+  .plate, .plate.last { margin-top: 100vh; padding: 0; scroll-margin-top: 56vh; }
+  /* Text rises out of the dark instead of sitting in a box. */
+  .text { width: 100%; padding: 76px var(--pad) 56px; background: linear-gradient(transparent, #05080f 90px); }
+  .plate:not(.last) .text { background: linear-gradient(transparent, #05080f 90px calc(100% - 60px), transparent); }
+  #work .text { padding: 0; background: none; }
+  #work .text > h2 { padding: 76px var(--pad) 0; background: linear-gradient(transparent, #05080f 90px); }
+  #work .text > .lede { margin: 0; padding: 18px var(--pad) 60px; background: linear-gradient(#05080f 40%, transparent); }
+  .jobs { margin-top: 40vh; }
+  .jobs li { margin-bottom: 40vh; padding: 56px var(--pad); opacity: 1; background: linear-gradient(transparent, #05080f 60px calc(100% - 50px), transparent); }
   .jobs li:last-child { margin-bottom: 0; }
 }
 @media (max-width: 640px) {
   .opening { min-height: calc(100svh - 106px); }
   .atlas .chunks { grid-template-columns: repeat(16, 1fr); }
   .atlas dl div { grid-template-columns: 1fr; }
+  [data-design='1'] .bar { background: linear-gradient(rgb(5 8 15 / 0.95) 72%, transparent); padding-bottom: 14px; }
 }
+@media (prefers-reduced-motion: reduce) { .jobs li { opacity: 1; } }

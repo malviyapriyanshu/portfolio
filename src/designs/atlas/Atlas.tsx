@@ -1,7 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import '@fontsource/marcellus/index.css'
-import '@fontsource/alegreya-sans/400.css'
-import '@fontsource/alegreya-sans/700.css'
+import '@fontsource-variable/instrument-sans/index.css'
 import './atlas.css'
 import FileDrop from '../../FileDrop'
 import { useCopyEmail, useFileCheck, useReducedMotion } from '../../hooks'
@@ -77,7 +75,7 @@ export default function Atlas() {
             <p className="lede">One for every LeetCode problem in my count so far.</p>
             <p>
               The {leetcode.hard} brightest were hard, and {leetcode.medium} more were medium. My contest rating peaked at {leetcode.rating}, over{' '}
-              {leetcode.contests} contests. Drag the globe to spin it, then keep scrolling and watch them rearrange.
+              {leetcode.contests} contests. Drag the globe to spin it.
             </p>
             <a className="btn" href={links.leetcode} target="_blank" rel="noreferrer">Let_MeCODE on LeetCode</a>
           </div>
@@ -86,7 +84,7 @@ export default function Atlas() {
         <section className="plate right" id="work" data-stop>
           <div className="text">
             <h2>Work</h2>
-            <p className="lede">Software Engineer at Tata Consultancy Services, Kolkata, since July 2024.</p>
+            <p className="lede">Software Engineer at Tata Consultancy Services, since July 2024.</p>
             <ol className="jobs">
               {work.map((w, i) => (
                 <li key={w.title} className={i === active ? 'on' : ''}>
@@ -123,7 +121,7 @@ export default function Atlas() {
         <section className="plate left" id="skills" data-stop>
           <div className="text">
             <h2>Skills</h2>
-            <p className="lede">Five constellations, 25 named stars. Point at or tap one to see where I’ve used it.</p>
+            <p className="lede">Point at a star to see where I’ve used it.</p>
             <dl>
               {groups.map((g) => (
                 <div key={g} onPointerEnter={() => (live.current.group = g)} onPointerLeave={() => (live.current.group = null)}><dt>{g}</dt><dd>{skills[g].join(', ')}</dd></div>
@@ -134,7 +132,7 @@ export default function Atlas() {
 
         <section className="plate left last" id="contact" data-stop>
           <div className="text">
-            <h2>Write to me</h2>
+            <h2>Let’s talk.</h2>
             <a className="mail" href={`mailto:${links.email}`}>{links.email}</a>
             <div className="row">
               <button className="btn" onClick={copy} aria-live="polite">{label}</button>

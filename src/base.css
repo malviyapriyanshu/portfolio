@@ -1,5 +1,5 @@
 /* Shared reset and the top bar. Each design supplies the variables. */
-:root { --ground: #060b18; --ink: #f4ecd8; --bar: rgb(6 11 24 / 0.72); --bar-ink: #f4ecd8; --on: #ffb085; --on-ink: #0b1428; --font: 'Alegreya Sans', system-ui, sans-serif; --pad: clamp(18px, 4vw, 64px); }
+:root { --ground: #05080f; --ink: #eef1f6; --bar: transparent; --bar-ink: #eef1f6; --on: rgb(255 255 255 / 0.14); --on-ink: #fff; --font: 'Instrument Sans Variable', system-ui, sans-serif; --pad: clamp(20px, 5vw, 88px); }
 [data-design='2'] { --ground: #000; --ink: #fff; --font: -apple-system, 'Inter Variable', system-ui, sans-serif; }
 [data-design='3'] { --ground: #e7f0dd; --ink: #12301f; --bar: #12301f; --bar-ink: #eef5e6; --on: #e7f0dd; --on-ink: #12301f; }
 

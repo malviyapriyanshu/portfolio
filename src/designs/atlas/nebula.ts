@@ -25,7 +25,7 @@ void main() {
   vec2 sky = uv + look * .03;
   float up = uv.y + .5;
 
-  vec3 col = mix(vec3(.022, .045, .1), vec3(.008, .014, .036), smoothstep(0., 1., up));
+  vec3 col = mix(vec3(.02, .036, .078), vec3(.008, .013, .028), smoothstep(0., 1., up));
 
   // The galaxy turns and slides past as you travel.
   float a = .62 + cam * .16;
@@ -41,10 +41,10 @@ void main() {
   milk *= .72 + fine * .6;
   milk *= 1. - dust * band * .82;
   milk += vec3(.42, .1, .2) * band * smoothstep(.62, .82, fbm(p * 4.3 + 20.)) * .28;
-  col += milk * .78;
+  col += milk * mix(.8, .34, lift);
 
   // Unresolved starlight gives the band its grain.
-  col += band * pow(hash(floor(gl_FragCoord.xy) + floor(cam * 90.)), 26.) * .16;
+  col += band * pow(hash(floor(gl_FragCoord.xy) + floor(cam * 90.)), 26.) * .08;
 
   // Keep the reading side quiet.
   float shade = smoothstep(-.15, .75, -side * uv.x / (res.x / res.y) * 2.);
