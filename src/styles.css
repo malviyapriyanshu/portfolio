@@ -63,9 +63,9 @@ h2 { font-size: clamp(2.2rem, 5.6vw, 5.2rem); }
   font-weight: 600; font-size: 0.95rem;
 }
 .bar nav { display: flex; gap: clamp(12px, 2.4vw, 32px); }
-.bar a { text-decoration: none; padding: 8px 0; }
+.bar a { text-decoration: none; padding: 10px 0; }
 .bar a:hover { color: var(--c); }
-.bar button { border: 0; background: var(--c); color: var(--ink); padding: 6px 12px; white-space: nowrap; }
+.bar button { min-height: 44px; border: 0; background: var(--c); color: var(--ink); padding: 6px 12px; white-space: nowrap; }
 .bar button:hover { background: var(--b); }
 .bar :focus-visible { outline-color: var(--c); }
 
@@ -90,7 +90,7 @@ h2 { font-size: clamp(2.2rem, 5.6vw, 5.2rem); }
 .switch button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
 
 /* receipt */
-.till { background: var(--b); display: grid; grid-template-columns: 1fr minmax(0, 520px); gap: 40px clamp(32px, 7vw, 120px); padding-inline: var(--pad); }
+.till { background: var(--b); display: grid; grid-template-columns: 1fr minmax(0, 32.5rem); gap: 40px clamp(32px, 7vw, 120px); padding-inline: var(--pad); }
 .till-side { position: sticky; top: 52px; align-self: start; padding-top: clamp(64px, 9vw, 130px); }
 .till-side p { max-width: 40ch; margin-top: 24px; font-size: 1.15rem; }
 .till-machine { padding-top: clamp(64px, 9vw, 130px); }
@@ -147,7 +147,7 @@ h2 { font-size: clamp(2.2rem, 5.6vw, 5.2rem); }
 .drop-status code { display: block; margin-top: 8px; font: 500 0.72rem/1.5 var(--mono); overflow-wrap: anywhere; }
 .drop-actions, .deck-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-.deck { width: 100%; max-width: 460px; justify-self: center; }
+.deck { width: 100%; max-width: 28.75rem; justify-self: center; }
 .stackwrap { position: relative; perspective: 1400px; aspect-ratio: 5 / 4; margin-bottom: 40px; }
 .under { position: absolute; inset: 0; border: 2px solid var(--ink); }
 .u1 { background: var(--b); transform: rotate(3.5deg); }
@@ -199,10 +199,10 @@ i.rest { background: var(--paper); }
 .contact { background: var(--paper); }
 .contact .stretch { height: min(74svh, 760px); }
 .contact-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; padding: 44px var(--pad) 28px; }
-.mail { font: 850 clamp(1.05rem, 3.7vw, 3.4rem)/1.1 var(--display); letter-spacing: -0.02em; text-decoration-thickness: 0.07em; text-underline-offset: 0.14em; min-width: 0; overflow-wrap: anywhere; }
+.mail { padding-block: 10px; font: 850 clamp(0.9rem, 4.7vw, 3.4rem)/1.1 var(--display); letter-spacing: -0.02em; text-decoration-thickness: 0.07em; text-underline-offset: 0.14em; min-width: 0; overflow-wrap: anywhere; }
 .mail:hover { background: var(--c); }
 .social { display: flex; flex-wrap: wrap; gap: 10px 32px; padding: 0 var(--pad) 48px; font-weight: 600; }
-.social a { display: inline-block; padding: 6px 0; text-underline-offset: 0.2em; }
+.social a { display: inline-block; padding: 10px 0; text-underline-offset: 0.2em; }
 .social a:hover { background: var(--c); }
 
 @media (max-width: 860px) {
@@ -218,6 +218,23 @@ i.rest { background: var(--paper); }
   .bar button { padding: 6px 8px; }
   .bar nav { gap: 11px; }
   .line { font-size: 0.8rem; }
+}
+@media (max-width: 359px) {
+  .bar { font-size: 0.78rem; }
+  .bar nav { gap: 8px; }
+  .project h3 { font-size: 2rem; }
+}
+/* phones held sideways */
+@media (max-height: 480px) and (orientation: landscape) {
+  .hero { min-height: 0; }
+  .intro { flex-direction: row; align-items: center; padding-block: 12px; }
+  .intro p { font-size: 1rem; max-width: 62ch; }
+  .slot { height: 48px; }
+  .slot span { bottom: 14px; }
+}
+/* big monitors: scale everything up with the screen */
+@media (min-width: 1800px) {
+  html { font-size: clamp(16px, 0.9vw, 28px); }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
