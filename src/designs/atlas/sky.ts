@@ -1,5 +1,7 @@
 import { glyphs, layout } from '../../glyphs'
-import { groups, skills, work } from '../../data'
+import { groups, skills, usedIn, work, type Group } from '../../data'
+import { createNebula } from './nebula'
+import { createPlanets } from './planets'
 
 // One star per LeetCode problem: the first 77 are the hard ones, the next 300 medium.
 export const STARS = 575
@@ -67,20 +69,21 @@ function lettering(rows: string[], side: number): Form {
   return { w, h: step * (rows.length - 1) + 1, side, paths, at: (i) => [...pts[i], 1] as [number, number, number] }
 }
 
-// The sphere: every solved problem, turning slowly.
+// The sphere: every solved problem. Drag to turn it.
+const globe = { yaw: 0, speed: 0.16 }
 const sphere: Form = {
   w: 2.1,
   h: 2.1,
   side: 1,
-  at: (i, t) => {
+  at: (i) => {
     const n = shuffle(i, STARS)
     const y = 1 - (2 * (n + 0.5)) / STARS
     const r = Math.sqrt(1 - y * y)
-    const a = n * GOLD + t * 0.16
+    const a = n * GOLD + globe.yaw
     const [x, z] = [Math.cos(a) * r, Math.sin(a) * r]
     return [x, y * 0.93 - z * 0.36, 0.4 + 0.6 * ((z * 0.93 + y * 0.36 + 1) / 2)]
   },
-  extra: (g, to, t, alpha) => {
+  extra: (g, to, _t, alpha) => {
     const ring = (f: (a: number) => [number, number, number]) => {
       for (const front of [false, true]) {
         g.globalAlpha = alpha * (front ? 0.5 : 0.16)
@@ -106,50 +109,92 @@ const sphere: Form = {
       ring((a) => [Math.cos(a) * r, y, Math.sin(a) * r])
     }
     for (let m = 0; m < 6; m++) {
-      const turn = (m / 6) * Math.PI + t * 0.16
+      const turn = (m / 6) * Math.PI - globe.yaw
       ring((a) => [Math.cos(a) * Math.cos(turn), Math.sin(a), Math.cos(a) * Math.sin(turn)])
     }
   },
 }
 
-// The orrery: one orbit per piece of work.
+// The orrery: one planet per piece of work. The view flies to whichever you are reading.
 const TILT = 0.5
-const orbit = (k: number) => 0.24 + k * 0.108
-const orrery = (active: () => number): Form => ({
-  w: 2.1,
-  h: 1.4,
-  side: -1,
-  at: (i, t) => {
-    const k = i % work.length
-    const a = rand(i) * TAU + (t * 0.16) / (0.4 + k * 0.22)
-    const r = orbit(k)
-    return [Math.cos(a) * r, Math.sin(a) * r * TILT - Math.cos(a) * r * 0.16, k === active() ? 1 : 0.5]
-  },
-  extra: (g, to, t, alpha) => {
-    work.forEach((_, k) => {
-      const on = k === active()
-      g.globalAlpha = alpha * (on ? 1 : 0.28)
-      g.lineWidth = on ? 2 : 1
-      g.beginPath()
-      for (let s = 0; s <= 90; s++) {
-        const a = (s / 90) * TAU
-        g.lineTo(...to(Math.cos(a) * orbit(k), Math.sin(a) * orbit(k) * TILT - Math.cos(a) * orbit(k) * 0.16))
+const orbit = (k: number) => 0.26 + k * 0.106
+const onOrbit = (k: number, a: number): P => [Math.cos(a) * orbit(k), Math.sin(a) * orbit(k) * TILT - Math.cos(a) * orbit(k) * 0.16]
+const angle = (k: number, t: number) => k * 2.2 + 0.6 + (t * 0.16) / (0.6 + k * 0.4)
+
+function orrery(active: () => number, wide: () => boolean): Form & { step: (dt: number, t: number) => void } {
+  const planets = createPlanets()
+  const view = { x: 0, y: 0, zoom: 1 }
+  const see = ([x, y]: P): P => [(x - view.x) * view.zoom, (y - view.y) * view.zoom]
+  // Fade things out before they reach the text beside the figure.
+  const edge = (x: number, y: number) => Math.max(0, Math.min(1, (1.12 - Math.hypot(x, y * 1.15)) * 4))
+  return {
+    w: 2.1,
+    h: 1.4,
+    side: -1,
+    step(dt, t) {
+      const k = active()
+      const [x, y] = k < 0 ? [0, 0] : onOrbit(k, angle(k, t))
+      const q = 1 - Math.exp(-dt * 3.2)
+      // Lean toward the sun so the lit side and its light source stay in view.
+      view.x += (x * 0.86 - view.x) * q
+      view.y += (y * 0.86 - view.y) * q
+      view.zoom += ((k < 0 ? 1 : 2.5) - view.zoom) * q
+    },
+    at: (i, t) => {
+      const k = i % work.length
+      const a = rand(i) * TAU + (t * 0.05) / (0.4 + k * 0.22)
+      const [x, y] = see(onOrbit(k, a))
+      const wobble = (rand(i + 210) - 0.5) * 0.03 * view.zoom
+      return [x, y + wobble, 0.5 * edge(x, y)]
+    },
+    extra: (g, to, t, alpha) => {
+      const unit = to(1, 0)[0] - to(0, 0)[0]
+      const now = active()
+      g.lineWidth = 1
+      work.forEach((_, k) => {
+        g.strokeStyle = k === now ? '#ffb085' : '#9fb4d8'
+        for (let s = 0; s < 72; s++) {
+          const p = see(onOrbit(k, (s / 72) * TAU))
+          const q = see(onOrbit(k, ((s + 1) / 72) * TAU))
+          const e = edge(...p)
+          if (!e) continue
+          g.globalAlpha = alpha * e * (k === now ? 0.8 : 0.24)
+          g.beginPath()
+          g.moveTo(...to(...p))
+          g.lineTo(...to(...q))
+          g.stroke()
+        }
+      })
+      const sun = see([0, 0])
+      const [sx, sy] = to(...sun)
+      const R = unit * 0.075 * view.zoom ** 0.8
+      const lit = alpha * Math.max(0.0, edge(sun[0] * 0.8, sun[1] * 0.8))
+      g.save()
+      g.globalCompositeOperation = 'lighter'
+      for (const [size, color] of [[7, 'rgba(255,150,70,0.22)'], [3.2, 'rgba(255,190,110,0.5)'], [1.35, 'rgba(255,244,214,1)']] as const) {
+        const glow = g.createRadialGradient(sx, sy, size < 2 ? R * 0.7 : 0, sx, sy, R * size)
+        glow.addColorStop(0, color)
+        glow.addColorStop(1, 'rgba(255,140,60,0)')
+        g.globalAlpha = lit
+        g.fillStyle = glow
+        g.beginPath()
+        g.arc(sx, sy, R * size, 0, TAU)
+        g.fill()
       }
-      g.stroke()
-      const a = k * 2.2 + (t * 0.5) / (0.6 + k * 0.4)
-      const [x, y] = to(Math.cos(a) * orbit(k), Math.sin(a) * orbit(k) * TILT - Math.cos(a) * orbit(k) * 0.16)
-      g.globalAlpha = alpha
-      g.beginPath()
-      g.arc(x, y, on ? 13 : 6, 0, TAU)
-      g.fill()
-    })
-    g.lineWidth = 1
-    const [cx, cy] = to(0, 0)
-    g.beginPath()
-    g.arc(cx, cy, 17, 0, TAU)
-    g.fill()
-  },
-})
+      g.restore()
+      work
+        .map((_, k) => ({ k, p: onOrbit(k, angle(k, t)) }))
+        .sort((a, b) => a.p[1] - b.p[1])
+        .forEach(({ k, p }) => {
+          const q = see(p)
+          const [x, y] = to(...q)
+          const near = k === now ? 1.45 : 1
+          const r = unit * 0.034 * planets.size(k) * view.zoom * (1 + (near - 1) * Math.min(1, (view.zoom - 1) / 1.5))
+          planets.draw(g, k, x, y, r * (wide() ? 1 : 1.25), sx - x, sy - y, alpha * edge(q[0] * 0.9, q[1] * 0.9))
+        })
+    },
+  }
+}
 
 // PacketDrop: a laptop and a phone with a stream between them.
 const devices: Path[] = [
@@ -160,14 +205,15 @@ const devices: Path[] = [
 ]
 const LINK = 330
 const devicePts = along(devices, LINK)
+const stream = { t: 0, speed: 1 }
 const link: Form = {
   w: 3.3,
   h: 1.9,
   side: 1,
   paths: devices,
-  at: (i, t) => {
+  at: (i) => {
     if (i < LINK) return [...devicePts[i], 1] as [number, number, number]
-    const u = (rand(i) + t * (0.1 + rand(i + 900) * 0.05)) % 1
+    const u = (rand(i) + stream.t * (0.1 + rand(i + 900) * 0.05)) % 1
     const spread = (rand(i + 400) - 0.5) * 0.3 * Math.sin(u * Math.PI)
     return [-0.9 + u * 2.02, -0.1 - Math.sin(u * Math.PI) * 0.85 + spread, Math.min(1, u * 6, (1 - u) * 6)]
   },
@@ -216,33 +262,114 @@ const joins = [
   'Git,Clean Architecture,Root Cause Analysis',
 ]
 const names = groups.flatMap((k) => skills[k])
+const hint = { skill: '', group: null as Group | null }
+const groupOf = (n: string) => groups.find((k) => skills[k].includes(n))!
 const chart: Form = {
   w: 3.5,
   h: 2.4,
   side: 1,
-  paths: joins.map((j) => j.split(',').map((n) => spots[n])),
   at: (i) => (i < names.length ? [...spots[names[i]], 1.4] : [(rand(i) - 0.5) * 7, (rand(i + 60) - 0.5) * 3.6, 0.32]) as [number, number, number],
   extra: (g, to, _t, alpha) => {
-    if (innerWidth <= 860) return
-    g.globalAlpha = alpha
-    g.font = '700 16px "Alegreya Sans", sans-serif'
+    const focus = hint.group ?? (hint.skill ? groupOf(hint.skill) : null)
+    const dim = (group: Group) => (focus && focus !== group ? 0.22 : 1)
+    g.strokeStyle = '#ffb085'
+    for (const j of joins) {
+      const path = j.split(',')
+      const on = focus === groupOf(path[0])
+      g.globalAlpha = alpha * dim(groupOf(path[0])) * (on ? 1 : 0.55)
+      g.lineWidth = on ? 1.8 : 1
+      g.beginPath()
+      path.forEach((n, i) => (i ? g.lineTo(...to(...spots[n])) : g.moveTo(...to(...spots[n]))))
+      g.stroke()
+    }
+    const wide = innerWidth > 860
     g.textBaseline = 'middle'
     for (const n of names) {
+      const on = hint.skill === n
+      if (!wide && !on) continue
       const [x, y] = to(...spots[n])
-      g.fillText(n, x + 13, y)
+      const flip = n === 'REST APIs' || (!wide && x > innerWidth * 0.62)
+      g.textAlign = flip ? 'right' : 'left'
+      const tx = x + (flip ? -15 : 15)
+      g.globalAlpha = alpha * dim(groupOf(n))
+      g.fillStyle = on ? '#ffb085' : '#f4ecd8'
+      g.font = `700 ${on ? 19 : 16}px "Alegreya Sans", sans-serif`
+      g.fillText(n, tx, y)
+      if (!on) continue
+      const where = Object.keys(usedIn).filter((k) => usedIn[k].includes(n))
+      g.fillStyle = '#f4ecd8'
+      g.font = '400 15px "Alegreya Sans", sans-serif'
+      if (where.length) g.fillText(`Used in ${where.join(', ')}`, tx, y + 18)
+      g.strokeStyle = '#ffb085'
+      g.lineWidth = 1.5
+      g.beginPath()
+      g.arc(x, y, 12, 0, TAU)
+      g.stroke()
     }
+    g.textAlign = 'left'
   },
 }
 
-export function createSky(host: HTMLElement, sections: HTMLElement[], active: () => number, reduced: boolean) {
+export type Live = { job: number; sending: boolean; group: Group | null }
+
+/** A soft point of light, painted once per colour. */
+function sprite(rgb: string, spikes = false) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 96
+  const g = c.getContext('2d')!
+  const glow = g.createRadialGradient(48, 48, 0, 48, 48, 48)
+  glow.addColorStop(0, '#fff')
+  glow.addColorStop(0.1, `rgba(${rgb},0.95)`)
+  glow.addColorStop(0.26, `rgba(${rgb},0.26)`)
+  glow.addColorStop(1, `rgba(${rgb},0)`)
+  g.fillStyle = glow
+  g.fillRect(0, 0, 96, 96)
+  if (spikes)
+    // The cross a telescope's mirror mount adds to bright stars.
+    for (const turn of [0, Math.PI / 2]) {
+      g.save()
+      g.translate(48, 48)
+      g.rotate(turn)
+      const ray = g.createLinearGradient(-48, 0, 48, 0)
+      ray.addColorStop(0, `rgba(${rgb},0)`)
+      ray.addColorStop(0.5, 'rgba(255,255,255,0.95)')
+      ray.addColorStop(1, `rgba(${rgb},0)`)
+      g.fillStyle = ray
+      g.fillRect(-48, -0.9, 96, 1.8)
+      g.restore()
+    }
+  return c
+}
+
+export function createSky(host: HTMLElement, sections: HTMLElement[], live: Live, reduced: boolean) {
+  const nebula = createNebula(host)
   const canvas = document.createElement('canvas')
   host.append(canvas)
   const g = canvas.getContext('2d')!
-  const forms = [lettering(['PRIYANSHU', 'MALVIYA'], 0), sphere, orrery(active), link, book, chart, lettering(['SAY', 'HI'], 1)]
-  const ivory = '#f4ecd8'
-  const apricot = '#ffb085'
   let W = 0
   let H = 0
+  const system = orrery(() => live.job, () => W > 860)
+  const forms: Form[] = [lettering(['PRIYANSHU', 'MALVIYA'], 0), sphere, system, link, book, chart, lettering(['SAY', 'HI'], 1)]
+  const bright = sprite('255,176,133', true)
+  // Real stars run from blue-white to amber.
+  const tints = ['168,198,255', '206,222,255', '255,250,240', '255,232,196', '255,208,160'].map((c) => sprite(c))
+
+  // Faint field stars on three depths, painted once and slid past each other.
+  const layers = [0.25, 0.55, 1].map((depth) => ({ depth, tile: document.createElement('canvas') }))
+  const TILE = 900
+  layers.forEach(({ depth, tile }, l) => {
+    tile.width = tile.height = TILE
+    const q = tile.getContext('2d')!
+    for (let i = 0; i < 230 - l * 70; i++) {
+      const r = (0.35 + rand(i + l * 500) ** 6 * 1.5) * (0.7 + depth * 0.5)
+      q.globalAlpha = 0.25 + rand(i + 90 + l) * 0.5
+      q.fillStyle = ['#c4d6ff', '#fff', '#ffe6c8'][i % 3]
+      q.beginPath()
+      q.arc(rand(i * 3 + l) * TILE, rand(i * 7 + l + 2) * TILE, r, 0, TAU)
+      q.fill()
+    }
+  })
+
   const size = () => {
     const dpr = Math.min(devicePixelRatio, 2)
     W = host.clientWidth
@@ -250,16 +377,59 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], active: ()
     canvas.width = W * dpr
     canvas.height = H * dpr
     g.setTransform(dpr, 0, 0, dpr, 0, 0)
+    nebula?.size(W, H)
   }
   const ro = new ResizeObserver(size)
   ro.observe(host)
   size()
 
+  let cam = 0
+  let chartTo: ((x: number, y: number) => P) | null = null
   const pointer = { x: -999, y: -999, power: 0, goal: 0 }
-  const onMove = (e: PointerEvent) => Object.assign(pointer, { x: e.clientX, y: e.clientY, goal: 1 })
+  const look: P = [0, 0]
+  let grabbed: number | null = null
+  const meteors: { x: number; y: number; a: number; life: number }[] = []
+  const free = (e: Event) => !(e.target instanceof Element && e.target.closest('.text, .bar, .rail, a, button'))
+
+  const findSkill = () => {
+    hint.skill = ''
+    if (!chartTo || Math.abs(cam - 5) > 0.25) return
+    let best = W > 860 ? 46 : 34
+    for (const n of names) {
+      const [x, y] = chartTo(...spots[n])
+      const d = Math.hypot(x - pointer.x, y - pointer.y)
+      if (d < best) [best, hint.skill] = [d, n]
+    }
+  }
+  const onMove = (e: PointerEvent) => {
+    Object.assign(pointer, { x: e.clientX, y: e.clientY, goal: 1 })
+    if (grabbed !== null) {
+      globe.speed = (e.clientX - grabbed) * -0.25
+      globe.yaw -= (e.clientX - grabbed) * 0.006
+      grabbed = e.clientX
+    }
+    free(e) ? findSkill() : (hint.skill = '')
+  }
+  const onDown = (e: PointerEvent) => {
+    if (!free(e)) return
+    Object.assign(pointer, { x: e.clientX, y: e.clientY })
+    findSkill()
+    if (Math.abs(cam - 1) < 0.3) {
+      grabbed = e.clientX
+      host.parentElement!.classList.add('grabbing')
+      if (e.pointerType === 'mouse') e.preventDefault()
+    } else if (!hint.skill) meteors.push({ x: e.clientX, y: e.clientY, a: 0.35 + Math.random() * 0.5, life: 1 })
+  }
+  const onUp = () => {
+    grabbed = null
+    host.parentElement?.classList.remove('grabbing')
+  }
   const onLeave = () => (pointer.goal = 0)
   if (!reduced) {
     addEventListener('pointermove', onMove)
+    addEventListener('pointerdown', onDown)
+    addEventListener('pointerup', onUp)
+    addEventListener('pointercancel', onUp)
     document.documentElement.addEventListener('pointerleave', onLeave)
   }
 
@@ -279,17 +449,20 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], active: ()
   const place = (f: Form) => {
     const wide = W > 860
     const side = wide ? f.side : 0
-    const k = Math.min((W * (wide ? (side ? 0.5 : 0.84) : 0.88)) / f.w, (H * (wide ? 0.68 : 0.29)) / f.h)
+    const first = f === forms[0]
+    const k = Math.min((W * (wide ? (side ? 0.5 : 0.8) : 0.88)) / f.w, (H * (wide ? (first ? 0.44 : 0.68) : 0.29)) / f.h)
     const cx = W / 2 + side * W * 0.215
-    const cy = wide ? H * (f === forms[0] ? 0.45 : 0.53) : H * (f === forms[0] ? 0.4 : 0.31)
+    const cy = wide ? H * (first ? 0.36 : 0.53) : H * (first ? 0.34 : 0.31)
     return (x: number, y: number): P => [cx + x * k, cy + y * k]
   }
 
   const ease = (u: number) => u * u * (3 - 2 * u)
   const clamp = (v: number) => Math.min(1, Math.max(0, v))
-  let cam = where()
-  let intro = reduced ? 1 : 0
+  cam = where()
+  let intro = reduced || cam > 0.5 ? 1 : 0
   let time = 0
+  let nextMeteor = 5
+  let drift = 0
   let last = performance.now()
   let raf = 0
 
@@ -299,54 +472,82 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], active: ()
     last = now
     if (document.hidden) return
     if (!reduced) time += dt
-    intro = Math.min(1, intro + dt / 2.2)
+    intro = Math.min(1, intro + dt / 3.4)
     const f = where()
-    cam += (f - cam) * (reduced ? 1 : 1 - Math.exp(-dt * 8))
+    const before = cam
+    cam += (f - cam) * (reduced ? 1 : 1 - Math.exp(-dt * 7))
     if (Math.abs(cam - f) < 0.0005) cam = f
+    const speed = dt ? (cam - before) / dt : 0
+    drift += speed * dt
     pointer.power += (pointer.goal - pointer.power) * (1 - Math.exp(-dt * 6))
+    if (pointer.goal) {
+      look[0] += ((pointer.x / W - 0.5) * 2 - look[0]) * (1 - Math.exp(-dt * 2.5))
+      look[1] += ((0.5 - pointer.y / H) * 2 - look[1]) * (1 - Math.exp(-dt * 2.5))
+    }
+    if (grabbed === null) {
+      globe.speed += (0.16 - globe.speed) * (1 - Math.exp(-dt * 1.4))
+      if (!reduced) globe.yaw += globe.speed * dt
+    }
+    stream.speed += ((live.sending ? 6 : 1) - stream.speed) * (1 - Math.exp(-dt * 4))
+    if (!reduced) stream.t += dt * stream.speed
+    hint.group = live.group
+    system.step(reduced ? 9 : dt, time)
 
     const a = Math.min(Math.floor(cam), forms.length - 2)
     const u = cam - a
     const [A, B] = [forms[a], forms[a + 1]]
     const [toA, toB] = [place(A), place(B)]
+    chartTo = place(chart)
+    const wide = W > 860
+    const side = wide ? A.side + (B.side - A.side) * ease(u) : 0
+    nebula?.draw({ time, cam, lift: clamp(cam * 1.25), side, look })
     g.clearRect(0, 0, W, H)
 
-    // The chart's rim and degree ticks, turning as you travel.
-    const R = Math.hypot(W, H) * 0.46
-    g.strokeStyle = ivory
-    g.lineWidth = 1
-    g.globalAlpha = 0.16
-    for (const r of [R, R + 12, R * 0.66]) {
-      g.beginPath()
-      g.arc(W / 2, H * 0.52, r, 0, TAU)
-      g.stroke()
+    // Field stars: nearer layers slide faster, and stretch when you travel.
+    const rush = Math.min(1, Math.abs(speed) * 0.5)
+    for (const { depth, tile } of layers) {
+      const ox = (((look[0] * -14 * depth) % TILE) + TILE) % TILE
+      const oy = (((drift * -520 * depth + look[1] * 14 * depth) % TILE) + TILE) % TILE
+      g.globalAlpha = 0.85 * clamp(intro * 2)
+      const stretch = 1 + rush * depth * 0.5
+      g.save()
+      g.scale(1, stretch)
+      for (let x = ox - TILE; x < W; x += TILE) for (let y = oy - TILE; y < H; y += TILE) g.drawImage(tile, x, y)
+      g.restore()
     }
-    g.beginPath()
-    const spin = cam * 0.35 + time * 0.006
-    for (let d = 0; d < 180; d++) {
-      const q = (d / 180) * TAU + spin
-      const out = R + (d % 15 ? 12 : 26)
-      g.moveTo(W / 2 + Math.cos(q) * R, H * 0.52 + Math.sin(q) * R)
-      g.lineTo(W / 2 + Math.cos(q) * out, H * 0.52 + Math.sin(q) * out)
+    // On the ground, the hills hide whatever is below the horizon.
+    const lift = clamp(cam * 1.25)
+    if (lift < 1 && nebula) {
+      g.save()
+      g.globalCompositeOperation = 'destination-out'
+      const line = H * (0.5 + 0.33 + lift * 1.5)
+      const fade = g.createLinearGradient(0, line - H * 0.09, 0, line + H * 0.03)
+      fade.addColorStop(0, 'rgba(0,0,0,0)')
+      fade.addColorStop(1, 'rgba(0,0,0,1)')
+      g.globalAlpha = 1
+      g.fillStyle = fade
+      g.fillRect(0, line - H * 0.09, W, H)
+      g.restore()
     }
-    g.stroke()
 
     for (const [form, to, near] of [[A, toA, 1 - u * 3.2], [B, toB, 1 - (1 - u) * 3.2]] as const) {
-      const alpha = clamp(near) * clamp(intro * 3 - 2)
+      const alpha = clamp(near) * clamp(intro * 4 - 3)
       if (!alpha) continue
-      g.strokeStyle = g.fillStyle = apricot
+      g.strokeStyle = '#ffb085'
       g.lineWidth = 1
       if (form.paths) {
-        g.globalAlpha = alpha * 0.55
+        g.globalAlpha = alpha * 0.42
         g.beginPath()
         for (const path of form.paths) path.forEach((p, i) => (i ? g.lineTo(...to(...p)) : g.moveTo(...to(...p))))
         g.stroke()
       }
-      if (form === chart) g.fillStyle = ivory
       form.extra?.(g, to, time, alpha)
     }
 
-    const base = Math.min(1.45, 0.78 + W / 3000)
+    g.globalCompositeOperation = 'lighter'
+    const base = Math.min(1.35, 0.52 + W / 2500)
+    const turn = (1 - ease(intro)) * 1.5
+    const [px, py] = [W * 0.5, H * 0.3]
     for (let i = STARS - 1; i >= 0; i--) {
       // Every star leaves at its own moment, on a slightly curved path.
       const late = rand(i + 33) * 0.35
@@ -355,43 +556,66 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], active: ()
       const pb = B.at(i, time)
       const [ax, ay] = toA(pa[0], pa[1])
       const [bx, by] = toB(pb[0], pb[1])
-      const bend = Math.sin(v * Math.PI) * (rand(i + 5) - 0.5) * 0.35
+      const arc = Math.sin(v * Math.PI)
+      const bend = arc * (rand(i + 5) - 0.5) * 0.35
       let x = ax + (bx - ax) * v - (by - ay) * bend
-      let y = ay + (by - ay) * v + (bx - ax) * bend - Math.sin(v * Math.PI) * (rand(i + 71) - 0.5) * H * 0.3
+      let y = ay + (by - ay) * v + (bx - ax) * bend - arc * (rand(i + 71) - 0.5) * H * 0.3
+      const glow = pa[2] + (pb[2] - pa[2]) * v
+      const twinkle = 0.8 + 0.2 * Math.sin(time * (1.4 + rand(i) * 2.4) + i * 1.7)
+      const alpha = clamp(glow * twinkle)
+      if (alpha < 0.01) continue
+
       if (intro < 1) {
-        const q = 1 - (1 - clamp((intro - rand(i + 12) * 0.35) / 0.6)) ** 3
-        const ang = rand(i) * TAU
-        x = (W / 2 + Math.cos(ang) * W * 0.62) * (1 - q) + x * q
-        y = (H / 2 + Math.sin(ang) * H * 0.62) * (1 - q) + y * q
+        // Opening: a long exposure. Stars wheel around the pole and settle into place.
+        const rad = Math.hypot(x - px, y - py)
+        const at = Math.atan2(y - py, x - px) - turn
+        const trail = Math.min(0.6, turn * 0.55)
+        g.globalAlpha = alpha * 0.6 * clamp(intro * 5)
+        g.strokeStyle = i < HARD ? '#ffb085' : ['#a8c6ff', '#e6eeff', '#ffe8c4'][i % 3]
+        g.lineWidth = i < MEDIUM ? 1.3 : 0.8
+        g.beginPath()
+        g.arc(px, py, rad, at - trail, at)
+        g.stroke()
+        x = px + Math.cos(at) * rad
+        y = py + Math.sin(at) * rad
       }
-      if (pointer.power > 0.01) {
+      if (pointer.power > 0.01 && grabbed === null && !hint.skill) {
         const dx = x - pointer.x
         const dy = y - pointer.y
-        const push = pointer.power * 34 * Math.exp(-(dx * dx + dy * dy) / 5200)
+        const push = pointer.power * 26 * Math.exp(-(dx * dx + dy * dy) / 5200)
         const d = Math.hypot(dx, dy) || 1
         x += (dx / d) * push
         y += (dy / d) * push
       }
-      const glow = pa[2] + (pb[2] - pa[2]) * v
-      g.globalAlpha = clamp(glow * (0.82 + 0.18 * Math.sin(time * 2 + i * 1.7)))
-      if (i < HARD) {
-        // Hard problems get the six-pointed star of a printed atlas.
-        const r = 5.4 * base * Math.min(glow, 1.4)
-        g.fillStyle = apricot
-        g.beginPath()
-        for (let k = 0; k < 12; k++) {
-          const q = (k / 12) * TAU - Math.PI / 2
-          const rr = k % 2 ? r * 0.42 : r
-          g.lineTo(x + Math.cos(q) * rr, y + Math.sin(q) * rr)
-        }
-        g.fill()
-      } else {
-        g.fillStyle = ivory
-        g.beginPath()
-        g.arc(x, y, (i < MEDIUM ? 1.9 : 1.15) * base, 0, TAU)
-        g.fill()
-      }
+      const r = (i < HARD ? 13 + 3 * Math.min(glow, 1.4) : i < MEDIUM ? 6.6 : 4.4) * base
+      g.globalAlpha = alpha
+      g.drawImage(i < HARD ? bright : tints[i % 5], x - r, y - r, r * 2, r * 2)
     }
+
+    // Shooting stars, now and then, or wherever you click.
+    if (!reduced && (nextMeteor -= dt) < 0) {
+      nextMeteor = 6 + Math.random() * 9
+      meteors.push({ x: Math.random() * W * 0.8, y: Math.random() * H * 0.3, a: 0.3 + Math.random() * 0.5, life: 1 })
+    }
+    for (const m of meteors) {
+      m.life -= dt / 0.9
+      m.x += Math.cos(m.a) * dt * 950
+      m.y += Math.sin(m.a) * dt * 950
+      const tail = 170 * Math.min(1, m.life * 2)
+      const [tx, ty] = [m.x - Math.cos(m.a) * tail, m.y - Math.sin(m.a) * tail]
+      const streak = g.createLinearGradient(m.x, m.y, tx, ty)
+      streak.addColorStop(0, 'rgba(255,255,255,0.95)')
+      streak.addColorStop(1, 'rgba(160,200,255,0)')
+      g.globalAlpha = clamp(m.life * 1.6)
+      g.strokeStyle = streak
+      g.lineWidth = 2
+      g.beginPath()
+      g.moveTo(m.x, m.y)
+      g.lineTo(tx, ty)
+      g.stroke()
+    }
+    for (let i = meteors.length - 1; i >= 0; i--) if (meteors[i].life <= 0) meteors.splice(i, 1)
+    g.globalCompositeOperation = 'source-over'
     g.globalAlpha = 1
   }
   raf = requestAnimationFrame(frame)
@@ -399,8 +623,13 @@ export function createSky(host: HTMLElement, sections: HTMLElement[], active: ()
   return () => {
     cancelAnimationFrame(raf)
     ro.disconnect()
+    onUp()
     removeEventListener('pointermove', onMove)
+    removeEventListener('pointerdown', onDown)
+    removeEventListener('pointerup', onUp)
+    removeEventListener('pointercancel', onUp)
     document.documentElement.removeEventListener('pointerleave', onLeave)
+    nebula?.dispose()
     canvas.remove()
   }
 }

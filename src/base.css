@@ -1,7 +1,6 @@
 /* Shared reset and the top bar. Each design supplies the variables. */
-:root { --ground: #12233f; --ink: #f4ecd8; --bar: #0c1930; --bar-ink: #f4ecd8; --on: #ffb085; --on-ink: #12233f; --font: 'Alegreya Sans', system-ui, sans-serif; --pad: clamp(18px, 4vw, 64px); }
-[data-design='2'] { --ground: #f7e1de; --ink: #4a1231; --bar: #4a1231; --bar-ink: #fdf1ef; --on: #f7e1de; --on-ink: #4a1231; --font: 'Anek Latin Variable', system-ui, sans-serif; }
-[data-design='2'][data-uv] { --ground: #160c2e; --ink: #e9e4ff; --bar: #0d0620; --bar-ink: #e9e4ff; --on: #2ff5c8; --on-ink: #160c2e; }
+:root { --ground: #060b18; --ink: #f4ecd8; --bar: rgb(6 11 24 / 0.72); --bar-ink: #f4ecd8; --on: #ffb085; --on-ink: #0b1428; --font: 'Alegreya Sans', system-ui, sans-serif; --pad: clamp(18px, 4vw, 64px); }
+[data-design='2'] { --ground: #000; --ink: #fff; --font: -apple-system, 'Inter Variable', system-ui, sans-serif; }
 [data-design='3'] { --ground: #e7f0dd; --ink: #12301f; --bar: #12301f; --bar-ink: #eef5e6; --on: #e7f0dd; --on-ink: #12301f; }
 
 *, *::before, *::after { box-sizing: border-box; }

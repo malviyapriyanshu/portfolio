@@ -6,8 +6,8 @@ React, TypeScript and Vite.
 
 Three designs share one set of content (`src/data.ts`). Pick one in the top left, or link to it:
 
-- `?design=1` Star Atlas, 575 stars that rearrange as you scroll
-- `?design=2` Banknote, security-print line art with a UV mode
+- `?design=1` Star Atlas, a night sky you fly through
+- `?design=2` Desktop, a working desktop inspired by macOS 26
 - `?design=3` Datasheet, an electronics datasheet
 
 ```sh

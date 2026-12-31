@@ -6,53 +6,78 @@ import './atlas.css'
 import FileDrop from '../../FileDrop'
 import { useCopyEmail, useFileCheck, useReducedMotion } from '../../hooks'
 import { education, groups, intro, leetcode, links, projects, skills, social, work } from '../../data'
-import { createSky } from './sky'
+import { createSky, type Live } from './sky'
+
+const stops = [
+  ['Start', 'start'],
+  ['LeetCode', 'problems'],
+  ['Work', 'work'],
+  ['PacketDrop', 'projects'],
+  ['Chapter', 'chapter'],
+  ['Skills', 'skills'],
+  ['Contact', 'contact'],
+]
 
 export default function Atlas() {
   const host = useRef<HTMLDivElement>(null)
   const main = useRef<HTMLElement>(null)
-  const job = useRef(0)
-  const [active, setActive] = useState(0)
+  const live = useRef<Live>({ job: -1, sending: false, group: null })
+  const [active, setActive] = useState(-1)
+  const [stop, setStop] = useState(0)
   const reduced = useReducedMotion()
   const file = useFileCheck()
   const { label, copy } = useCopyEmail()
   const { packetdrop, chapter } = projects
 
   useEffect(
-    () => createSky(host.current!, [...main.current!.querySelectorAll<HTMLElement>('[data-stop]')], () => job.current, reduced),
+    () => createSky(host.current!, [...main.current!.querySelectorAll<HTMLElement>('[data-stop]')], live.current, reduced),
     [reduced],
   )
 
-  // The orbit that lights up belongs to the job at the middle of the screen.
+  live.current.sending = file.state.step === 'sending'
+
+  // Whatever crosses the middle of the screen decides which planet the view flies to.
   useEffect(() => {
     const items = [...main.current!.querySelectorAll('.jobs li')]
+    const sections = [...main.current!.querySelectorAll('[data-stop]')]
     const io = new IntersectionObserver(
       (entries) => {
-        for (const e of entries) if (e.isIntersecting) setActive((job.current = items.indexOf(e.target)))
+        for (const e of entries) {
+          if (!e.isIntersecting) continue
+          const s = sections.indexOf(e.target)
+          if (s >= 0) setStop(s)
+          else setActive((live.current.job = items.indexOf(e.target)))
+        }
       },
       { rootMargin: '-50% 0px -49% 0px' },
     )
-    items.forEach((el) => io.observe(el))
+    const lede = main.current!.querySelector('#work .lede')!
+    ;[...items, ...sections, lede].forEach((el) => io.observe(el))
     return () => io.disconnect()
   }, [])
 
   return (
     <div className="atlas">
       <div ref={host} className="sky" aria-hidden="true" />
+      <nav className="rail" aria-label="Stops">
+        {stops.map(([name, id], i) => (
+          <a key={id} href={`#${id}`} aria-current={i === stop ? 'true' : undefined}><span>{name}</span><i /></a>
+        ))}
+      </nav>
       <main ref={main}>
-        <section className="opening" data-stop>
+        <section className="opening" id="start" data-stop>
           <h1 className="sr">Priyanshu Malviya</h1>
           <p>{intro}</p>
           <a className="btn" href={links.resume} target="_blank" rel="noreferrer">Read my resume</a>
         </section>
 
-        <section className="plate left" data-stop>
+        <section className="plate left" id="problems" data-stop>
           <div className="text">
-            <h2>There are 575 stars on this page.</h2>
+            <h2>575 of these stars are mine.</h2>
             <p className="lede">One for every LeetCode problem in my count so far.</p>
             <p>
-              The {leetcode.hard} large ones were hard, the {leetcode.medium} middling ones medium. My contest rating peaked at {leetcode.rating}, over{' '}
-              {leetcode.contests} contests. Keep scrolling and watch them rearrange.
+              The {leetcode.hard} brightest were hard, and {leetcode.medium} more were medium. My contest rating peaked at {leetcode.rating}, over{' '}
+              {leetcode.contests} contests. Drag the globe to spin it, then keep scrolling and watch them rearrange.
             </p>
             <a className="btn" href={links.leetcode} target="_blank" rel="noreferrer">Let_MeCODE on LeetCode</a>
           </div>
@@ -85,7 +110,7 @@ export default function Atlas() {
           </div>
         </section>
 
-        <section className="plate right" data-stop>
+        <section className="plate right" id="chapter" data-stop>
           <div className="text">
             <h2>{chapter.name}</h2>
             <p className="lede">{chapter.lede}</p>
@@ -98,10 +123,10 @@ export default function Atlas() {
         <section className="plate left" id="skills" data-stop>
           <div className="text">
             <h2>Skills</h2>
-            <p className="lede">Five constellations, 25 named stars.</p>
+            <p className="lede">Five constellations, 25 named stars. Point at or tap one to see where I’ve used it.</p>
             <dl>
               {groups.map((g) => (
-                <div key={g}><dt>{g}</dt><dd>{skills[g].join(', ')}</dd></div>
+                <div key={g} onPointerEnter={() => (live.current.group = g)} onPointerLeave={() => (live.current.group = null)}><dt>{g}</dt><dd>{skills[g].join(', ')}</dd></div>
               ))}
             </dl>
           </div>

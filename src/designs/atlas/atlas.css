@@ -1,6 +1,8 @@
-.atlas { font-variant-numeric: lining-nums; font-size: 1.22rem; line-height: 1.45; --btn: #f4ecd8; --btn-ink: #12233f; }
-.sky { position: fixed; inset: 0; z-index: -1; background: #12233f; }
-.sky canvas { display: block; width: 100%; height: 100%; }
+.atlas { font-variant-numeric: lining-nums; font-size: 1.22rem; line-height: 1.45; --btn: #f4ecd8; --btn-ink: #0b1428; }
+.sky { position: fixed; inset: 0; z-index: -1; background: linear-gradient(#04070f, #0b1730); }
+.sky canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.atlas.grabbing { cursor: grabbing; user-select: none; }
+[data-design='1'] .bar { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 .atlas h2 { font: 400 clamp(2.7rem, 5vw, 4.8rem)/1.02 'Marcellus', serif; letter-spacing: -0.02em; text-wrap: balance; }
 .opening { min-height: calc(100svh - 56px); padding: 0 var(--pad) clamp(28px, 6vh, 64px); display: flex; align-items: flex-end; justify-content: space-between; gap: 20px 40px; }
 .opening p { max-width: 46ch; font-size: clamp(1.2rem, 1.7vw, 1.5rem); line-height: 1.35; }
@@ -21,7 +23,7 @@
 .jobs .figure { font: 400 2.7rem/1.1 'Marcellus', serif; letter-spacing: -0.02em; margin: 2px 0 6px; transition: color 0.3s; }
 .jobs li.on .figure { color: #ffb085; }
 
-.atlas .filedrop { margin-top: 30px; padding: 20px; border: 2px dashed #f4ecd8; background: #12233f; }
+.atlas .filedrop { margin-top: 30px; padding: 20px; border: 2px dashed #f4ecd8; background: #0b1428; }
 .atlas .filedrop.over { border-color: #ffb085; border-style: solid; }
 .atlas .chunks { grid-template-columns: repeat(24, 1fr); }
 .atlas .chunks i { border: 0; border-radius: 50%; background: rgb(244 236 216 / 0.28); transform: scale(0.5); transition: transform 0.25s, background-color 0.25s; }
@@ -36,11 +38,30 @@
 .atlas .row a { padding: 10px 0; text-underline-offset: 0.2em; }
 .atlas .school { margin-top: 26px; padding-top: 18px; border-top: 1px solid rgb(244 236 216 / 0.4); }
 
+.atlas dl div { transition: color 0.2s; }
+.atlas dl div:hover { color: #ffb085; }
+#problems { min-height: 40vh; }
+
+.rail { position: fixed; z-index: 5; right: 14px; top: 50%; translate: 0 -50%; display: grid; font-weight: 700; font-size: 1rem; }
+.rail a { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 34px; padding: 0 6px; text-decoration: none; }
+.rail i { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #f4ecd8; transition: scale 0.25s, background-color 0.25s; }
+.rail span { opacity: 0; translate: 6px 0; transition: opacity 0.2s, translate 0.2s; padding: 2px 9px; background: #0b1428; }
+.rail a:hover span, .rail a:focus-visible span { opacity: 1; translate: 0; }
+.rail a[aria-current] i { background: #ffb085; border-color: #ffb085; scale: 1.5; }
+
 @media (max-width: 860px) {
+  .rail { display: none; }
   .opening { flex-direction: column; align-items: flex-start; justify-content: flex-end; }
   .plate { margin-top: 100vh; padding: 0; scroll-margin-top: 58vh; }
-  .text { width: 100%; padding: 28px var(--pad) 40px; background: #12233f; border-top: 1px solid rgb(244 236 216 / 0.4); }
+  .text { width: 100%; padding: 28px var(--pad) 40px; background: #0b1428; border-top: 1px solid rgb(244 236 216 / 0.4); }
   .plate.last { padding-bottom: 0; }
+  /* Leave sky between the jobs, so each planet gets its moment. */
+  #work .text { padding: 0; background: none; border: 0; }
+  #work .text > h2, #work .text > .lede { margin: 0; padding: 0 var(--pad) 24px; background: #0b1428; }
+  #work .text > h2 { padding-top: 28px; padding-bottom: 12px; border-top: 1px solid rgb(244 236 216 / 0.4); }
+  .jobs { margin-top: 44vh; }
+  .jobs li { margin-bottom: 44vh; padding: 22px var(--pad); background: rgb(11 20 40 / 0.9); border-left: 0; border-top: 2px solid rgb(244 236 216 / 0.3); }
+  .jobs li:last-child { margin-bottom: 0; }
 }
 @media (max-width: 640px) {
   .opening { min-height: calc(100svh - 106px); }

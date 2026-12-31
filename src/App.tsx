@@ -1,8 +1,11 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 
-const designs = [
+type View = LazyExoticComponent<ComponentType<{ picker: ReactNode }>>
+
+// `ownBar` designs draw their own top bar and place the picker in it.
+const designs: { name: string; View: View; ownBar?: boolean }[] = [
   { name: 'Star Atlas', View: lazy(() => import('./designs/atlas/Atlas')) },
-  { name: 'Banknote', View: lazy(() => import('./designs/banknote/Banknote')) },
+  { name: 'Desktop', View: lazy(() => import('./designs/mac/Mac')), ownBar: true },
   { name: 'Datasheet', View: lazy(() => import('./designs/datasheet/Datasheet')) },
 ]
 
@@ -21,7 +24,7 @@ function initial() {
 
 export default function App() {
   const [active, setActive] = useState(initial)
-  const { View } = designs[active]
+  const { View, ownBar } = designs[active]
 
   useEffect(() => {
     document.documentElement.dataset.design = String(active + 1)
@@ -37,24 +40,30 @@ export default function App() {
     setActive(i)
   }
 
+  const picker = (
+    <div className="picker" role="group" aria-label="Choose a design">
+      {designs.map((d, i) => (
+        <button key={d.name} aria-pressed={i === active} title={d.name} onClick={() => pick(i)}>
+          Design {i + 1}
+        </button>
+      ))}
+    </div>
+  )
+
   return (
     <>
-      <header className="bar">
-        <div className="picker" role="group" aria-label="Choose a design">
-          {designs.map((d, i) => (
-            <button key={d.name} aria-pressed={i === active} title={d.name} onClick={() => pick(i)}>
-              Design {i + 1}
-            </button>
-          ))}
-        </div>
-        <nav aria-label="Sections">
-          {sections.map(([label, href]) => (
-            <a key={href} href={href}>{label}</a>
-          ))}
-        </nav>
-      </header>
+      {!ownBar && (
+        <header className="bar">
+          {picker}
+          <nav aria-label="Sections">
+            {sections.map(([label, href]) => (
+              <a key={href} href={href}>{label}</a>
+            ))}
+          </nav>
+        </header>
+      )}
       <Suspense fallback={<div className="loading" role="status">Loading</div>}>
-        <View key={active} />
+        <View key={active} picker={picker} />
       </Suspense>
     </>
   )
