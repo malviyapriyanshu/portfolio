@@ -370,7 +370,7 @@ export function createScene(host: HTMLElement, sections: HTMLElement[], reduced:
   const frame = (now: number) => {
     raf = requestAnimationFrame(frame)
     if (document.hidden) return void (last = now)
-    const dt = Math.min((now - last) / 1000, 0.05)
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 0.05)
     last = now
     if (!reduced) time += dt
     const { f, p } = where()

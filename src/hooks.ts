@@ -22,7 +22,8 @@ export function useVisibleFrame(ref: RefObject<Element | null>, frame: (dt: numb
     let raf = 0
     let last = 0
     const tick = (now: number) => {
-      frame(Math.min((now - last) / 1000, 0.05))
+      // A frame's timestamp can predate `last`, so never let time run backwards.
+      frame(Math.min(Math.max(now - last, 0) / 1000, 0.05))
       last = now
       raf = requestAnimationFrame(tick)
     }
