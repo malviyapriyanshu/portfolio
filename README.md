@@ -2,12 +2,12 @@
 
 Live at https://malviyapriyanshu.github.io/portfolio/
 
-React, TypeScript, Vite and Three.js.
+React, TypeScript and Vite.
 
 Three designs share one set of content (`src/data.ts`). Pick one in the top left, or link to it:
 
-- `?design=1` Factory, a 3D packet factory
-- `?design=2` Metro, station signage and a skills map
+- `?design=1` Star Atlas, 575 stars that rearrange as you scroll
+- `?design=2` Banknote, security-print line art with a UV mode
 - `?design=3` Datasheet, an electronics datasheet
 
 ```sh

@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 
 const designs = [
-  { name: 'Factory', View: lazy(() => import('./designs/factory/Factory')) },
-  { name: 'Metro', View: lazy(() => import('./designs/metro/Metro')) },
+  { name: 'Star Atlas', View: lazy(() => import('./designs/atlas/Atlas')) },
+  { name: 'Banknote', View: lazy(() => import('./designs/banknote/Banknote')) },
   { name: 'Datasheet', View: lazy(() => import('./designs/datasheet/Datasheet')) },
 ]
 

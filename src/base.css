@@ -1,6 +1,7 @@
 /* Shared reset and the top bar. Each design supplies the variables. */
-:root { --ground: #1747e8; --ink: #fff; --bar: #08124a; --bar-ink: #fff; --on: #ffb800; --on-ink: #08124a; --font: system-ui, sans-serif; --pad: clamp(18px, 4vw, 64px); }
-[data-design='2'] { --ground: #111315; --ink: #f6f6f3; --bar: #111315; --bar-ink: #f6f6f3; --on: #ffc72c; --on-ink: #111315; }
+:root { --ground: #12233f; --ink: #f4ecd8; --bar: #0c1930; --bar-ink: #f4ecd8; --on: #ffb085; --on-ink: #12233f; --font: 'Alegreya Sans', system-ui, sans-serif; --pad: clamp(18px, 4vw, 64px); }
+[data-design='2'] { --ground: #f7e1de; --ink: #4a1231; --bar: #4a1231; --bar-ink: #fdf1ef; --on: #f7e1de; --on-ink: #4a1231; --font: 'Anek Latin Variable', system-ui, sans-serif; }
+[data-design='2'][data-uv] { --ground: #160c2e; --ink: #e9e4ff; --bar: #0d0620; --bar-ink: #e9e4ff; --on: #2ff5c8; --on-ink: #160c2e; }
 [data-design='3'] { --ground: #e7f0dd; --ink: #12301f; --bar: #12301f; --bar-ink: #eef5e6; --on: #e7f0dd; --on-ink: #12301f; }
 
 *, *::before, *::after { box-sizing: border-box; }
