@@ -1,86 +1,61 @@
-import { useEffect, useRef, useState } from 'react'
-import StretchWord from './components/StretchWord'
-import Throughput from './components/Throughput'
-import Receipt from './components/Receipt'
-import PacketDrop from './components/PacketDrop'
-import Chapter from './components/Chapter'
-import Skills from './components/Skills'
-import Leet from './components/Leet'
-import { links } from './data'
+import { lazy, Suspense, useEffect, useState } from 'react'
 
-const NAME = ['PRIYANSHU', 'MALVIYA']
-const BYE = ['SAY', 'HI']
-const PALETTES = 4
+const designs = [
+  { name: 'Factory', View: lazy(() => import('./designs/factory/Factory')) },
+  { name: 'Metro', View: lazy(() => import('./designs/metro/Metro')) },
+  { name: 'Datasheet', View: lazy(() => import('./designs/datasheet/Datasheet')) },
+]
+
+const sections = [
+  ['Work', '#work'],
+  ['Projects', '#projects'],
+  ['Skills', '#skills'],
+  ['Contact', '#contact'],
+]
+
+/** ?design=2 in the address opens that design, so each one can be shared as a link. */
+function initial() {
+  const n = Number(new URLSearchParams(location.search).get('design'))
+  return n >= 1 && n <= designs.length ? n - 1 : 0
+}
 
 export default function App() {
-  const [palette, setPalette] = useState(0)
-  const [copied, setCopied] = useState<'no' | 'yes' | 'failed'>('no')
-  const timer = useRef(0)
+  const [active, setActive] = useState(initial)
+  const { View } = designs[active]
 
   useEffect(() => {
-    document.documentElement.dataset.palette = String(palette)
-  }, [palette])
+    document.documentElement.dataset.design = String(active + 1)
+  }, [active])
 
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(links.email)
-      setCopied('yes')
-    } catch {
-      setCopied('failed')
-    }
-    clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setCopied('no'), 2500)
+  const pick = (i: number) => {
+    if (i === active) return
+    const url = new URL(location.href)
+    url.searchParams.set('design', String(i + 1))
+    url.hash = ''
+    history.replaceState(null, '', url)
+    scrollTo({ top: 0, behavior: 'instant' })
+    setActive(i)
   }
 
   return (
     <>
       <header className="bar">
-        <nav aria-label="Main">
-          <a href="#work">Work</a>
-          <a href="#projects">Projects</a>
-          <a href="#skills">Skills</a>
-          <a href="#contact">Contact</a>
-        </nav>
-        <button onClick={() => setPalette((p) => (p + 1) % PALETTES)}>Remix colours</button>
-      </header>
-      <main>
-        <section className="hero">
-          <h1 className="sr">Priyanshu Malviya</h1>
-          <StretchWord rows={NAME} />
-          <div className="intro">
-            <p>
-              Software engineer in Kolkata. I build Java and Spring Boot backends, and the React in front of them, for platforms with up to ~100,000 daily
-              users.
-            </p>
-            <a className="btn" href={links.resume} target="_blank" rel="noreferrer">Read my resume</a>
-          </div>
-        </section>
-        <Throughput />
-        <Receipt />
-        <section className="projects" id="projects" aria-labelledby="projects-h">
-          <h2 id="projects-h" className="sr">Projects</h2>
-          <PacketDrop />
-          <Chapter />
-        </section>
-        <Skills />
-        <Leet />
-        <section className="contact" id="contact">
-          <h2 className="sr">Say hi</h2>
-          <StretchWord rows={BYE} seed={1} />
-          <div className="contact-row">
-            <a className="mail" href={`mailto:${links.email}`}>{links.email}</a>
-            <button className="btn" onClick={copy} aria-live="polite">
-              {copied === 'yes' ? 'Copied' : copied === 'failed' ? 'Couldn’t copy' : 'Copy email'}
+        <div className="picker" role="group" aria-label="Choose a design">
+          {designs.map((d, i) => (
+            <button key={d.name} aria-pressed={i === active} title={d.name} onClick={() => pick(i)}>
+              Design {i + 1}
             </button>
-          </div>
-          <ul className="social">
-            <li><a href={links.github} target="_blank" rel="noreferrer">GitHub</a></li>
-            <li><a href={links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a></li>
-            <li><a href={links.leetcode} target="_blank" rel="noreferrer">LeetCode</a></li>
-            <li><a href={links.resume} target="_blank" rel="noreferrer">Resume</a></li>
-          </ul>
-        </section>
-      </main>
+          ))}
+        </div>
+        <nav aria-label="Sections">
+          {sections.map(([label, href]) => (
+            <a key={href} href={href}>{label}</a>
+          ))}
+        </nav>
+      </header>
+      <Suspense fallback={<div className="loading" role="status">Loading</div>}>
+        <View key={active} />
+      </Suspense>
     </>
   )
 }

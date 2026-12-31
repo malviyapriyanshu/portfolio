@@ -1,70 +1,33 @@
-// Lettering drawn from scratch: each glyph is a function of its box, so letters can be
-// squeezed and stretched while the stroke stays clean. Paths overshoot and are clipped.
-type Glyph = (w: number, h: number, t: number) => string
+// Single-line lettering in a unit box (y up). The Factory builds 3D letters from it,
+// the Datasheet traces it on an oscilloscope.
+export type Point = [number, number]
+type Glyph = { w: number; lines: Point[][] }
 
-const box = (w: number, h: number, t: number) => {
-  const L = t / 2
-  const R = w - t / 2
-  const T = t / 2
-  const B = h - t / 2
-  const M = h * 0.54
-  const r = Math.max(0, Math.min((R - L) / 2, (M - T) / 2, t * 1.1))
-  return { L, R, T, B, M, r, cx: w / 2, over: h + t }
-}
-
-const bowl: Glyph = (w, h, t) => {
-  const { L, R, T, M, r, over } = box(w, h, t)
-  return `M${L} ${over}V${T}H${R - r}Q${R} ${T} ${R} ${T + r}V${M - r}Q${R} ${M} ${R - r} ${M}H${L}`
-}
+const P: Point[] = [[0, 0], [0, 1], [0.74, 1], [1, 0.86], [1, 0.6], [0.74, 0.46], [0, 0.46]]
 
 export const glyphs: Record<string, Glyph> = {
-  P: bowl,
-  R: (w, h, t) => {
-    const { R, M, cx } = box(w, h, t)
-    return `${bowl(w, h, t)}M${cx * 0.9} ${M}L${R + (t * 0.5 * (R - cx)) / (h - M)} ${h + t}`
-  },
-  I: (w, h, t) => {
-    const { T, B, cx } = box(w, h, t)
-    return `M0 ${T}H${w}M${cx} ${T}V${B}M0 ${B}H${w}`
-  },
-  Y: (w, h, t) => {
-    const { L, R, M, r, cx, over } = box(w, h, t)
-    return `M${L} ${-t}V${M - r}Q${L} ${M} ${L + r} ${M}H${R - r}Q${R} ${M} ${R} ${M - r}V${-t}M${cx} ${M}V${over}`
-  },
-  A: (w, h, t) => {
-    const { L, R, T, r, over } = box(w, h, t)
-    const bar = h * 0.62
-    return `M${L} ${over}V${T + r}Q${L} ${T} ${L + r} ${T}H${R - r}Q${R} ${T} ${R} ${T + r}V${over}M${L} ${bar}H${R}`
-  },
-  N: (w, h, t) => {
-    const { L, R, over } = box(w, h, t)
-    return `M${L} ${over}V${-t}M${R} ${over}V${-t}M${L} 0L${R} ${h}`
-  },
-  S: (w, h, t) => {
-    const { L, R, T, B, r } = box(w, h, t)
-    const M = h / 2
-    return `M${w + t} ${T}H${L + r}Q${L} ${T} ${L} ${T + r}V${M - r}Q${L} ${M} ${L + r} ${M}H${R - r}Q${R} ${M} ${R} ${M + r}V${B - r}Q${R} ${B} ${R - r} ${B}H${-t}`
-  },
-  H: (w, h, t) => {
-    const { L, R, over } = box(w, h, t)
-    return `M${L} ${-t}V${over}M${R} ${-t}V${over}M${L} ${h / 2}H${R}`
-  },
-  U: (w, h, t) => {
-    const { L, R, B, r } = box(w, h, t)
-    return `M${L} ${-t}V${B - r}Q${L} ${B} ${L + r} ${B}H${R - r}Q${R} ${B} ${R} ${B - r}V${-t}`
-  },
-  M: (w, h, t) => {
-    const { L, R, cx, over } = box(w, h, t)
-    return `M${L} ${over}V${-t}M${R} ${over}V${-t}M${L} 0L${cx} ${h * 0.6}L${R} 0`
-  },
-  L: (w, h, t) => {
-    const { L, B } = box(w, h, t)
-    return `M${L} ${-t}V${B}H${w + t}`
-  },
-  V: (w, h, t) => {
-    const { L, R, cx } = box(w, h, t)
-    const tip = h - t * 0.4
-    const lean = ((cx - L) * t) / tip
-    return `M${L - lean} ${-t}L${cx} ${tip}L${R + lean} ${-t}`
-  },
+  P: { w: 1, lines: [P] },
+  R: { w: 1, lines: [P, [[0.5, 0.46], [1, 0]]] },
+  I: { w: 0.55, lines: [[[0, 1], [1, 1]], [[0.5, 1], [0.5, 0]], [[0, 0], [1, 0]]] },
+  Y: { w: 1.05, lines: [[[0, 1], [0.5, 0.48], [1, 1]], [[0.5, 0.48], [0.5, 0]]] },
+  A: { w: 1.1, lines: [[[0, 0], [0.5, 1], [1, 0]], [[0.17, 0.34], [0.83, 0.34]]] },
+  N: { w: 1, lines: [[[0, 0], [0, 1], [1, 0], [1, 1]]] },
+  S: { w: 0.95, lines: [[[1, 0.86], [0.76, 1], [0.24, 1], [0, 0.86], [0, 0.64], [0.24, 0.5], [0.76, 0.5], [1, 0.36], [1, 0.14], [0.76, 0], [0.24, 0], [0, 0.14]]] },
+  H: { w: 1, lines: [[[0, 0], [0, 1]], [[1, 0], [1, 1]], [[0, 0.5], [1, 0.5]]] },
+  U: { w: 1, lines: [[[0, 1], [0, 0.18], [0.24, 0], [0.76, 0], [1, 0.18], [1, 1]]] },
+  M: { w: 1.25, lines: [[[0, 0], [0, 1], [0.5, 0.36], [1, 1], [1, 0]]] },
+  L: { w: 0.85, lines: [[[0, 1], [0, 0], [1, 0]]] },
+  V: { w: 1.1, lines: [[[0, 1], [0.5, 0], [1, 1]]] },
+}
+
+/** Lays a word out centred on x = 0. `unit` is letter height, widths scale with it. */
+export function layout(word: string, unit: number, gap: number) {
+  const widths = [...word].map((c) => glyphs[c].w * unit * 0.62)
+  const total = widths.reduce((a, b) => a + b, 0) + gap * (word.length - 1)
+  let x = -total / 2
+  return [...word].map((ch, i) => {
+    const at = { ch, x, w: widths[i], total }
+    x += widths[i] + gap
+    return at
+  })
 }

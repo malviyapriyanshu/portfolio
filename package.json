@@ -9,17 +9,17 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/anybody": "^6.0.2",
-    "@fontsource-variable/hanken-grotesk": "^6.0.2",
-    "@fontsource-variable/martian-mono": "^6.0.3",
-    "matter-js": "^0.20.0",
+    "@fontsource-variable/archivo": "^6.0.2",
+    "@fontsource-variable/gabarito": "^6.0.1",
+    "@fontsource-variable/overpass": "^6.0.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
-    "@types/matter-js": "^0.20.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.4.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
